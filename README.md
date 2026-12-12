@@ -58,3 +58,11 @@ docker run -d --name monitor-emergency --restart unless-stopped -p 3090:3090 mon
 2. (Optional) Bind **Workers AI** as `AI`, or set `AI_API_KEY`, `AI_BASE_URL`, and `AI_MODEL` in Pages Environment Variables.
 
 Finally, point Monitor's outage banner to your deployed portal by setting `NEXT_PUBLIC_EMERGENCY_MANUAL_URL` in Monitor's `.env`.
+
+## Automatic Failover When Monitor & Nginx Are Completely Down (Cloudflare Worker)
+
+If your main VPS freezes or dies completely (so Nginx itself stops responding), deploy `cloudflare/failover-worker.js` in front of your Monitor domain to automatically `302`-redirect new browser visitors to your separately hosted Emergency Portal:
+
+1. Host this Emergency Portal on a separate provider/server (e.g. `https://emergency.eaqdragon.com`).
+2. Deploy with `cd cloudflare && npx wrangler deploy` (or paste `cloudflare/failover-worker.js` into Cloudflare Dashboard -> Workers & Pages) and set `EMERGENCY_URL`.
+3. Attach the Worker route to `monitor.eaqdragon.com/*` and add **None (bypass)** routes for `/api/*`, `/_next/*`, `/agent-ws*`, and `/relay-ws*`.

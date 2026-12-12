@@ -1,0 +1,11 @@
+name = "monitor-emergency-failover"
+main = "failover-worker.js"
+compatibility_date = "2026-01-01"
+
+[vars]
+EMERGENCY_URL = "https://emergency.eaqdragon.com"
+ORIGIN_TIMEOUT_MS = "8000"
+
+# routes = [
+#   { pattern = "monitor.eaqdragon.com/*", zone_name = "eaqdragon.com" }
+# ]
