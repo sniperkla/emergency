@@ -2,8 +2,8 @@ services:
   - type: web
     name: monitor-emergency-portal
     runtime: node
+    region: singapore
     plan: free
-    rootDir: packages/emergency-portal
     buildCommand: npm install --omit=dev && npm run build
     startCommand: npm start
     healthCheckPath: /api/health
@@ -12,3 +12,7 @@ services:
         value: production
       - key: HOST
         value: 0.0.0.0
+      - key: SSH_POOL_MAX
+        value: "24"
+      - key: SSH_POOL_IDLE_MS
+        value: "120000"
