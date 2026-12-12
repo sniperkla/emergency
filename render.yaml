@@ -1,0 +1,14 @@
+services:
+  - type: web
+    name: monitor-emergency-portal
+    runtime: node
+    plan: free
+    rootDir: packages/emergency-portal
+    buildCommand: npm install --omit=dev && npm run build
+    startCommand: npm start
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: HOST
+        value: 0.0.0.0

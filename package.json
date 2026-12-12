@@ -1,0 +1,19 @@
+{
+  "name": "monitor-emergency-portal",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Standalone out-of-band Emergency Recovery Manual, SSH + AI Assistant, and MCP server for Monitor",
+  "engines": {
+    "node": ">=20.0.0"
+  },
+  "scripts": {
+    "sync-docs": "node scripts/sync-docs.mjs",
+    "dev": "node scripts/sync-docs.mjs && node --watch server.mjs",
+    "start": "node server.mjs",
+    "build": "node scripts/sync-docs.mjs"
+  },
+  "dependencies": {
+    "ssh2": "^1.17.0"
+  }
+}

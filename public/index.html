@@ -1,0 +1,548 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Monitor Emergency Recovery</title>
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <!-- Hidden mount point for free Google Translate widget -->
+  <div id="google_translate_element" class="gt-hidden" aria-hidden="true"></div>
+
+  <header class="topbar">
+    <div class="topbar-left">
+      <div class="brand">
+        <span class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+        </span>
+        <span class="brand-name notranslate" translate="no">Monitor Recovery</span>
+        <span class="brand-tag"><span class="brand-tag-dot"></span>Offline Ready</span>
+      </div>
+
+      <div class="mode-switch" role="tablist" aria-label="Workspace view">
+        <button id="tabDocsBtn" type="button" role="tab" aria-selected="true" class="mode-tab active">
+          Recovery Guides
+        </button>
+        <button id="tabTriageBtn" type="button" role="tab" aria-selected="false" class="mode-tab">
+          Troubleshooter
+        </button>
+        <button id="tabSshBtn" type="button" role="tab" aria-selected="false" class="mode-tab">
+          SSH + AI
+        </button>
+      </div>
+    </div>
+
+    <div class="topbar-right">
+      <div class="search-field">
+        <svg class="search-icon" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+        <input id="searchInput" type="search" placeholder="Search problem or command..." autocomplete="off" />
+        <kbd class="kbd notranslate" translate="no">/</kbd>
+      </div>
+
+      <!-- Free Google Auto-Translate selector -->
+      <div class="lang-picker" title="Auto-translate page (commands stay in English)">
+        <svg class="lang-icon" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>
+        <select id="langSelect" class="lang-select notranslate" translate="no" aria-label="Translate page language">
+          <option value="auto">Auto</option>
+          <option value="en">English</option>
+          <option value="th">ไทย (Thai)</option>
+          <option value="zh-CN">中文 (简体)</option>
+          <option value="zh-TW">中文 (繁體)</option>
+          <option value="ja">日本語</option>
+          <option value="ko">한국어</option>
+          <option value="vi">Tiếng Việt</option>
+          <option value="id">Bahasa Indonesia</option>
+          <option value="es">Español</option>
+          <option value="de">Deutsch</option>
+          <option value="fr">Français</option>
+        </select>
+      </div>
+
+      <button id="downloadSitemapBtn" type="button" class="btn btn-ghost" title="Download full Monitor sitemap (.md)">
+        <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+        <span class="btn-label">Sitemap</span>
+      </button>
+
+      <button id="openMcpModalBtn" type="button" class="btn btn-ghost" title="Connect AI agents via MCP">
+        <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>
+        <span class="btn-label notranslate" translate="no">MCP</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- Main Runbooks View -->
+  <div id="docsView" class="docs-layout">
+    <aside class="sidebar" id="sidebar">
+      <div id="searchResultsBox" class="sidebar-group hidden">
+        <div class="sidebar-label">Search results</div>
+        <div id="searchResultsList" class="nav-list"></div>
+      </div>
+
+      <div class="sidebar-group">
+        <div class="sidebar-label">Start here</div>
+        <nav id="navPrimary" class="nav-list"></nav>
+      </div>
+
+      <div class="sidebar-group">
+        <div class="sidebar-label">Fix by service</div>
+        <nav id="navRunbooks" class="nav-list"></nav>
+      </div>
+
+      <div class="sidebar-footer">
+        <button id="sidebarTriageCta" type="button" class="sidebar-cta">
+          <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2"><polyline points="4 17 10 11 4 5"/><line x1="12" y1="19" x2="20" y2="19"/></svg>
+          <span>Not sure what broke? Paste your error in Troubleshooter</span>
+        </button>
+      </div>
+    </aside>
+
+    <main class="doc-canvas">
+      <div class="doc-container">
+        <!-- Friendly Guided Start shown on Overview -->
+        <section id="quickStartStrip" class="quick-strip hidden" aria-label="Quick recovery start">
+          <div class="quick-strip-head">
+            <h1>Let&apos;s get your server back online</h1>
+            <p>Choose what looks closest to your problem. Commands are never translated, so you can safely copy and paste them into SSH.</p>
+          </div>
+
+          <div class="steps-bar">
+            <div class="step-item">
+              <span class="step-num notranslate" translate="no">1</span>
+              <span>Pick your symptom below</span>
+            </div>
+            <div class="step-item">
+              <span class="step-num notranslate" translate="no">2</span>
+              <span>Copy &amp; run a green <strong>Read-only</strong> check in SSH</span>
+            </div>
+            <div class="step-item">
+              <span class="step-num notranslate" translate="no">3</span>
+              <span>Still stuck? Paste output in <strong>Troubleshooter</strong></span>
+            </div>
+          </div>
+
+          <div class="quick-grid">
+            <button type="button" class="quick-card" data-jump="monitor-core-and-relay">
+              <div class="quick-card-icon">
+                <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="2" width="20" height="8" rx="2"/><rect x="2" y="14" width="20" height="8" rx="2"/><line x1="6" y1="6" x2="6.01" y2="6"/><line x1="6" y1="18" x2="6.01" y2="18"/></svg>
+              </div>
+              <div class="quick-card-body">
+                <div class="quick-card-title">Server shows Offline / Relay dropped</div>
+                <div class="quick-card-sub">Check Local Relay, Server Monitor agent, RAM, or disk space</div>
+              </div>
+              <svg class="quick-card-arrow" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 18 15 12 9 6"/></svg>
+            </button>
+
+            <button type="button" class="quick-card" data-jump="security-firewall-fail2ban-virus">
+              <div class="quick-card-icon">
+                <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+              </div>
+              <div class="quick-card-body">
+                <div class="quick-card-title">Locked out by Firewall or Fail2ban</div>
+                <div class="quick-card-sub">SSH refused after applying blocklist or getting banned</div>
+              </div>
+              <svg class="quick-card-arrow" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 18 15 12 9 6"/></svg>
+            </button>
+
+            <button type="button" class="quick-card" data-jump="docker-and-swarm">
+              <div class="quick-card-icon">
+                <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/></svg>
+              </div>
+              <div class="quick-card-body">
+                <div class="quick-card-title">Docker, Swarm, or Deploy failed</div>
+                <div class="quick-card-sub">Container stuck restarting, bad Nginx config, or failed rollout</div>
+              </div>
+              <svg class="quick-card-arrow" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 18 15 12 9 6"/></svg>
+            </button>
+
+            <button type="button" class="quick-card" data-jump="ai-agents-and-cloudflare-mcp">
+              <div class="quick-card-icon">
+                <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="4" width="16" height="16" rx="2"/><rect x="9" y="9" width="6" height="6"/></svg>
+              </div>
+              <div class="quick-card-body">
+                <div class="quick-card-title">AI Agent or MCP stopped working</div>
+                <div class="quick-card-sub">Restore backup config for Hermes, OpenClaw, Nanobot, ZeroClaw, or OpenBot</div>
+              </div>
+              <svg class="quick-card-arrow" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 18 15 12 9 6"/></svg>
+            </button>
+          </div>
+
+          <div class="safety-legend">
+            <span><i class="legend-dot dot-safe"></i> <strong>Read-only</strong> = Safe to run, only checks status</span>
+            <span><i class="legend-dot dot-warn"></i> <strong>State-changing</strong> = Restarts or edits a service</span>
+            <span><i class="legend-dot dot-danger"></i> <strong>Destructive</strong> = Resets or deletes data</span>
+          </div>
+        </section>
+
+        <article id="docContent" class="prose">
+          <div class="loading-state">Loading recovery runbooks...</div>
+        </article>
+      </div>
+    </main>
+  </div>
+
+  <!-- Focused Troubleshooter View -->
+  <main id="triageView" class="triage-layout hidden">
+    <div class="triage-container">
+      <div class="triage-intro">
+        <div>
+          <h1>Guided Troubleshooter</h1>
+          <p>Paste a summary from Monitor&apos;s outage banner, an error message, or pick a quick example below. Private IPs, keys, and tokens are removed automatically before anything leaves your browser.</p>
+        </div>
+        <span class="privacy-badge">
+          <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+          <span>Privacy Shield On</span>
+        </span>
+      </div>
+
+      <section class="card">
+        <div class="card-head">
+          <label for="triageInput" class="card-title">What happened or what error do you see?</label>
+          <button id="toggleSitemapDrawerBtn" type="button" class="link-btn">
+            <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2"><path d="M21.44 11.05l-9.19 9.19a6 6 0 0 1-8.49-8.49l9.19-9.19a4 4 0 0 1 5.66 5.66l-9.2 9.19a2 2 0 0 1-2.83-2.83l8.49-8.48"/></svg>
+            <span id="sitemapToggleLabel">Attach server sitemap (optional)</span>
+          </button>
+        </div>
+
+        <!-- One-click common symptom chips for easy start -->
+        <div class="chip-row" aria-label="Quick problem examples">
+          <span class="chip-label">Quick fill:</span>
+          <button type="button" class="chip" data-sample="Managed server shows offline and Local Relay or server-monitor-agent stopped">Server / Relay offline</button>
+          <button type="button" class="chip" data-sample="SSH connection refused after applying Firewall blocklist or Fail2ban rule">Locked out of SSH</button>
+          <button type="button" class="chip" data-sample="Docker container keeps restarting and Nginx deploy failed">Docker / Deploy stuck</button>
+          <button type="button" class="chip" data-sample="Hermes or OpenClaw AI agent gateway stopped after editing Cloudflare MCP config">AI Agent / MCP error</button>
+        </div>
+
+        <textarea id="triageInput" rows="5" placeholder="Paste Monitor's diagnostic summary, a Docker/SSH error, or describe what you clicked right before the server went down..."></textarea>
+
+        <!-- Collapsible Server Sitemap drawer -->
+        <div id="sitemapSection" class="sub-panel hidden">
+          <div class="sub-panel-head">
+            <div>
+              <div class="sub-panel-title">Server Sitemap (stays in this browser tab only)</div>
+              <div class="sub-panel-sub">Run the read-only SSH collector on your server (never reads <code class="notranslate" translate="no">.env</code>, keys, or public IPs) and upload or paste below.</div>
+            </div>
+            <div class="sub-panel-actions">
+              <button id="copySnapshotCmdBtn" type="button" class="btn btn-subtle">Copy SSH collector</button>
+              <label class="btn btn-subtle" style="cursor:pointer;">
+                <span>Upload .md</span>
+                <input id="sitemapFileInput" type="file" accept=".md,.txt,.json" hidden />
+              </label>
+            </div>
+          </div>
+          <textarea id="serverSitemapInput" class="notranslate" translate="no" rows="4" placeholder="Paste redacted server-sitemap.md here..."></textarea>
+          <div class="sub-panel-foot">
+            <button id="redactNowBtn" type="button" class="link-btn">Scrub secrets now</button>
+            <button id="clearSitemapBtn" type="button" class="link-btn link-muted">Clear</button>
+          </div>
+        </div>
+
+        <div id="privacyNotice" class="privacy-toast hidden"></div>
+
+        <div class="action-bar">
+          <div class="action-bar-left">
+            <button id="offlineMatchBtn" type="button" class="btn btn-primary">
+              Find Fix Offline
+            </button>
+            <button id="aiAnalyzeBtn" type="button" class="btn btn-secondary">
+              Ask AI
+            </button>
+          </div>
+          <button id="toggleByokBtn" type="button" class="link-btn link-muted">
+            <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+            <span>AI API key</span>
+          </button>
+        </div>
+
+        <!-- Optional BYOK settings -->
+        <div id="byokSection" class="sub-panel hidden">
+          <div class="sub-panel-title">Bring Your Own API Key (session only)</div>
+          <div class="field-grid">
+            <input id="byokBaseUrl" class="notranslate" translate="no" type="text" placeholder="Base URL (default: OpenAI-compatible /v1)" />
+            <input id="byokModel" class="notranslate" translate="no" type="text" placeholder="Model (e.g. gpt-4o-mini)" />
+            <input id="byokApiKey" class="notranslate" translate="no" type="password" placeholder="API Key (cleared when tab closes)" autocomplete="off" />
+          </div>
+        </div>
+      </section>
+
+      <section id="triageOutput" class="card prose hidden"></section>
+    </div>
+  </main>
+
+  <!-- Emergency SSH + AI Assistant View (localStorage only) -->
+  <main id="sshView" class="ssh-layout hidden">
+    <div class="ssh-topbar">
+      <div class="ssh-topbar-left">
+        <div>
+          <div class="ssh-title-row">
+            <h1>Emergency SSH + AI Assistant</h1>
+            <span id="sshStorageBadge" class="privacy-badge">AES-256-GCM Local</span>
+          </div>
+          <p>SSH profiles &amp; AI keys are AES-256-GCM encrypted in this browser&apos;s localStorage — never stored in plaintext or on the server.</p>
+        </div>
+      </div>
+      <div class="ssh-topbar-right">
+        <span id="sshConnStatus" class="ssh-status-pill"><span class="ssh-dot"></span>Not connected</span>
+        <button id="sshLockVaultBtn" type="button" class="btn btn-subtle hidden" title="Lock encrypted vault and clear decrypted credentials from memory">
+          Lock
+        </button>
+        <button id="sshWipeLocalBtn" type="button" class="btn btn-ghost ssh-wipe-btn" title="Delete all saved SSH profiles and AI keys from localStorage">
+          Wipe local data
+        </button>
+      </div>
+    </div>
+
+    <div class="ssh-grid">
+      <!-- Left: Saved Servers (localStorage) -->
+      <aside class="ssh-panel ssh-servers-panel">
+        <div class="ssh-panel-head">
+          <div class="ssh-panel-title">
+            <span>Saved Servers</span>
+            <span id="sshServerCount" class="ssh-count notranslate" translate="no">0</span>
+          </div>
+          <button id="sshToggleFormBtn" type="button" class="btn btn-subtle">+ Add</button>
+        </div>
+
+        <div class="ssh-vault-bar">
+          <button id="sshOpenImportVaultBtn" type="button" class="btn btn-subtle ssh-vault-btn" title="Decrypt and import an encrypted .monvault.json locally in your browser">
+            <svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+            <span>Import Vault</span>
+          </button>
+          <button id="sshOpenExportVaultBtn" type="button" class="btn btn-subtle ssh-vault-btn" title="Encrypt and download saved SSH servers as .monvault.json">
+            <svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+            <span>Export Vault</span>
+          </button>
+        </div>
+
+        <div class="ssh-panel-body">
+          <form id="sshVaultLockCard" class="ssh-lock-card hidden">
+            <div class="ssh-lock-head">
+              <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+              <span id="sshLockTitle">Local Vault Locked</span>
+            </div>
+            <p id="sshLockSub" class="ssh-lock-sub">Enter your passphrase to decrypt saved SSH credentials into browser memory.</p>
+            <div id="sshLockError" class="triage-error hidden"></div>
+            <input id="sshLockPassInput" type="password" placeholder="Vault passphrase" autocomplete="off" />
+            <button id="sshLockSubmitBtn" type="submit" class="btn btn-primary" style="width:100%;">Unlock</button>
+          </form>
+
+          <form id="sshServerForm" class="ssh-form hidden">
+            <div id="sshFormTitle" class="ssh-form-title">Add SSH Server (encrypted in localStorage)</div>
+            <div id="sshFormError" class="triage-error hidden"></div>
+            <input id="sshLabel" type="text" placeholder="Label (e.g. Prod VPS)" />
+            <div class="ssh-host-row">
+              <input id="sshHost" class="notranslate" translate="no" type="text" placeholder="Public IP or Host" required />
+              <input id="sshPort" class="notranslate" translate="no" type="number" min="1" max="65535" value="22" />
+            </div>
+            <input id="sshUsername" class="notranslate" translate="no" type="text" placeholder="Username (e.g. root)" value="root" required />
+            <select id="sshAuthType" class="ssh-select">
+              <option value="password">Password Auth</option>
+              <option value="key">Private Key Auth</option>
+            </select>
+            <div id="sshPasswordWrap">
+              <input id="sshPassword" type="password" placeholder="SSH Password" autocomplete="off" />
+            </div>
+            <div id="sshKeyWrap" class="hidden">
+              <textarea id="sshPrivateKey" class="notranslate" translate="no" rows="3" placeholder="-----BEGIN OPENSSH PRIVATE KEY-----"></textarea>
+              <input id="sshPassphrase" type="password" placeholder="Key passphrase (optional)" autocomplete="off" style="margin-top:6px;" />
+            </div>
+            <button type="submit" class="btn btn-primary" style="width:100%;">Save &amp; Connect</button>
+          </form>
+
+          <div id="sshServerList" class="ssh-server-list"></div>
+        </div>
+      </aside>
+
+      <!-- Center: Interactive SSH Terminal -->
+      <section class="ssh-panel ssh-term-panel">
+        <div class="ssh-panel-head">
+          <div class="ssh-panel-title">
+            <span id="sshTermTitle" class="notranslate" translate="no">SSH Terminal</span>
+            <span id="sshTermCwd" class="ssh-cwd notranslate" translate="no"></span>
+          </div>
+          <div class="ssh-head-actions">
+            <span id="sshMapBadge" class="ssh-map-badge hidden" title="Saved server structure at ~/.monitor-emergency/server-map.json">No map</span>
+            <button id="sshScanMapBtn" type="button" class="btn btn-subtle hidden" title="Scan server structure (zero secrets) and save to ~/.monitor-emergency/server-map.json">Scan Map</button>
+            <button id="sshClearTermBtn" type="button" class="btn btn-subtle hidden">Clear</button>
+            <button id="sshDisconnectBtn" type="button" class="btn btn-subtle hidden">Disconnect</button>
+          </div>
+        </div>
+
+        <div id="sshQuickBar" class="ssh-quick-bar hidden notranslate" translate="no">
+          <span class="chip-label">Quick:</span>
+          <button type="button" class="chip" data-quick-cmd="uptime">uptime</button>
+          <button type="button" class="chip" data-quick-cmd="df -h">df -h</button>
+          <button type="button" class="chip" data-quick-cmd="free -h">free -h</button>
+          <button type="button" class="chip" data-quick-cmd="docker ps --format 'table {{.Names}}\t{{.Status}}' 2>/dev/null || echo 'Docker not installed'">docker ps</button>
+          <button type="button" class="chip" data-quick-cmd="ss -tlnp 2>/dev/null | head -n 25 || netstat -tlnp 2>/dev/null | head -n 25">ports</button>
+        </div>
+
+        <div id="sshTermOutput" class="ssh-term-output notranslate" translate="no"></div>
+
+        <form id="sshTermForm" class="ssh-term-form">
+          <span id="sshTermPrompt" class="ssh-prompt notranslate" translate="no">$</span>
+          <input id="sshTermInput" class="notranslate" translate="no" type="text" placeholder="Connect to a server on the left first..." autocomplete="off" disabled />
+          <button id="sshTermRunBtn" type="submit" class="btn btn-primary" disabled>Run</button>
+        </form>
+      </section>
+
+      <!-- Right: Grounded SSH AI Assistant -->
+      <section class="ssh-panel ssh-ai-panel">
+        <div class="ssh-panel-head">
+          <div class="ssh-panel-title"><span>SSH AI Assistant</span></div>
+          <div class="ssh-head-actions">
+            <div class="ssh-mode-toggle">
+              <button id="sshAiModeManual" type="button" class="ssh-mode-btn active">Manual</button>
+              <button id="sshAiModeAuto" type="button" class="ssh-mode-btn" title="Auto-runs safe read-only checks and asks approval before risky commands">Auto</button>
+            </div>
+            <button id="sshAiAllowEditBtn" type="button" class="ssh-edit-toggle active" title="Allow AI to propose file edits (always requires your approval + creates .bak backup)">Edit: ON</button>
+            <button id="sshAiSettingsBtn" type="button" class="btn btn-subtle" title="Configure AI API Key (localStorage)">API Key</button>
+          </div>
+        </div>
+
+        <div id="sshAiSettingsPanel" class="ssh-ai-settings hidden">
+          <div class="sub-panel-title">AI API Key (encrypted in localStorage)</div>
+          <div class="sub-panel-sub">Auto-detects Groq (<code>gsk_</code>), OpenRouter (<code>sk-or-</code>), or OpenAI (<code>sk-</code>).</div>
+          <input id="sshAiApiKey" class="notranslate" translate="no" type="password" placeholder="gsk_... or sk-or-... or sk-..." autocomplete="off" />
+          <div class="ssh-ai-grid">
+            <input id="sshAiBaseUrl" class="notranslate" translate="no" type="text" placeholder="Base URL (optional)" />
+            <input id="sshAiModel" class="notranslate" translate="no" type="text" placeholder="Model (optional)" />
+          </div>
+        </div>
+
+        <div id="sshAiChat" class="ssh-ai-chat"></div>
+
+        <form id="sshAiForm" class="ssh-ai-form">
+          <input id="sshAiInput" type="text" placeholder="Ask SSH AI Assistant..." autocomplete="off" />
+          <button id="sshAiSendBtn" type="submit" class="btn btn-primary">Send</button>
+        </form>
+      </section>
+    </div>
+  </main>
+
+  <!-- Clean MCP Connection Modal -->
+  <div id="mcpModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="mcpModalTitle">
+    <div class="modal-card">
+      <div class="modal-head">
+        <div>
+          <h2 id="mcpModalTitle">Connect an AI Agent via MCP</h2>
+          <p>Read-only Streamable HTTP endpoint for Claude Desktop, Cursor, Hermes, OpenClaw, Nanobot, ZeroClaw, or OpenBot.</p>
+        </div>
+        <button id="closeMcpModalBtn" type="button" class="icon-btn" aria-label="Close">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
+      </div>
+
+      <div class="modal-body">
+        <label for="mcpUrlField" class="field-label">MCP Server URL</label>
+        <div class="copy-row">
+          <input id="mcpUrlField" class="notranslate" translate="no" type="text" readonly />
+          <button id="copyMcpUrlBtn" type="button" class="btn btn-subtle">Copy URL</button>
+        </div>
+
+        <div class="modal-foot">
+          <span class="modal-note">Exposes 4 read-only tools: list, get, search, and triage.</span>
+          <button id="copyMcpJsonBtn" type="button" class="btn btn-primary">Copy MCP JSON config</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Zero-Knowledge Encrypted Vault Modal -->
+  <div id="sshVaultModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="sshVaultModalTitle">
+    <div class="modal-card">
+      <div class="modal-head">
+        <div>
+          <h2 id="sshVaultModalTitle">Emergency Vault</h2>
+          <p id="sshVaultModalSub">100% browser-side AES-256-GCM · PBKDF2-SHA256 (600,000 rounds). Nothing leaves your device.</p>
+        </div>
+        <button id="closeSshVaultModalBtn" type="button" class="icon-btn" aria-label="Close">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
+      </div>
+
+      <div class="modal-body">
+        <div id="sshVaultError" class="triage-error hidden"></div>
+
+        <!-- Import Vault Form -->
+        <form id="sshVaultImportForm" class="vault-form hidden">
+          <div class="vault-field">
+            <span class="field-label">Encrypted Vault File</span>
+            <label id="sshVaultFileDrop" class="vault-file-drop" for="sshVaultFileInput">
+              <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+              <span id="sshVaultFileName" class="notranslate" translate="no">Choose .monvault.json file...</span>
+              <input id="sshVaultFileInput" type="file" accept=".monvault.json,.json" hidden />
+            </label>
+          </div>
+
+          <div class="vault-field">
+            <label for="sshVaultImportPass" class="field-label">Vault Passphrase</label>
+            <div class="vault-input-wrap">
+              <input id="sshVaultImportPass" type="password" placeholder="Enter decryption passphrase" autocomplete="off" />
+              <button type="button" class="vault-pw-toggle" data-toggle-pw="sshVaultImportPass" aria-label="Show passphrase">Show</button>
+            </div>
+          </div>
+
+          <div class="vault-field">
+            <span class="field-label">Import Mode</span>
+            <div class="vault-radio-group">
+              <label class="vault-radio">
+                <input type="radio" name="sshVaultImportMode" value="merge" checked />
+                <span>Merge &amp; update matching hosts</span>
+              </label>
+              <label class="vault-radio">
+                <input type="radio" name="sshVaultImportMode" value="replace" />
+                <span>Replace all saved servers</span>
+              </label>
+            </div>
+          </div>
+
+          <label class="vault-check">
+            <input id="sshVaultImportAiCheck" type="checkbox" checked />
+            <span>Import AI API key &amp; model settings if included in vault</span>
+          </label>
+
+          <div class="modal-foot">
+            <span class="modal-note">Decrypted in RAM &amp; stored AES-256-GCM encrypted in localStorage.</span>
+            <button id="sshVaultImportSubmitBtn" type="submit" class="btn btn-primary">Decrypt &amp; Import</button>
+          </div>
+        </form>
+
+        <!-- Export Vault Form -->
+        <form id="sshVaultExportForm" class="vault-form hidden">
+          <div class="vault-field">
+            <label for="sshVaultExportPass" class="field-label">Vault Passphrase (min 12 characters)</label>
+            <div class="vault-input-wrap">
+              <input id="sshVaultExportPass" type="password" placeholder="At least 12 characters" autocomplete="new-password" />
+              <button type="button" class="vault-pw-toggle" data-toggle-pw="sshVaultExportPass" aria-label="Show passphrase">Show</button>
+            </div>
+            <div id="sshVaultPassHint" class="vault-hint">0 / 12 characters minimum</div>
+          </div>
+
+          <div class="vault-field">
+            <label for="sshVaultExportConfirm" class="field-label">Confirm Passphrase</label>
+            <input id="sshVaultExportConfirm" type="password" placeholder="Re-enter passphrase" autocomplete="new-password" />
+          </div>
+
+          <label class="vault-check">
+            <input id="sshVaultExportAiCheck" type="checkbox" />
+            <span>Include saved AI API key &amp; model settings</span>
+          </label>
+
+          <div class="modal-foot">
+            <span class="modal-note">Encrypts hosts, ports, users, keys &amp; passwords.</span>
+            <button id="sshVaultExportSubmitBtn" type="submit" class="btn btn-primary">Encrypt &amp; Download</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- Subtle bottom copy toast -->
+  <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
+
+  <script type="module" src="./app.js"></script>
+  <script src="./translate.js"></script>
+  <script async defer src="https://translate.google.com/translate_a/element.js?cb=googleTranslateElementInit"></script>
+</body>
+</html>

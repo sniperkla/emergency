@@ -1,0 +1,634 @@
+{
+  "generatedAt": "2026-12-12T16:05:10.908Z",
+  "version": 1,
+  "docCount": 7,
+  "docs": [
+    {
+      "id": "overview",
+      "path": "README.md",
+      "category": "Start Here",
+      "icon": "compass",
+      "title": "Monitor Emergency Recovery Manual",
+      "headings": [
+        {
+          "level": 2,
+          "text": "Safety Legend",
+          "slug": "safety-legend"
+        },
+        {
+          "level": 2,
+          "text": "Quick Symptom Router",
+          "slug": "quick-symptom-router"
+        },
+        {
+          "level": 2,
+          "text": "Using This Manual With AI Troubleshooting",
+          "slug": "using-this-manual-with-ai-troubleshooting"
+        }
+      ],
+      "commandBlocks": [],
+      "markdown": "# Monitor Emergency Recovery Manual\n\nOut-of-band SSH recovery guide for **your managed servers** and every service configured through Monitor. Use this manual whenever you need to troubleshoot or roll back changes on your VPS directly over SSH.\n\n## Safety Legend\n\nEvery runbook follows the same 3-phase flow:\n\n1. **Diagnose (`READ-ONLY`)** — Inspect state and logs first. Safe to run on any live server.\n2. **Recover (`STATE-CHANGING`)** — Restart services, kill stuck background jobs, unban IPs, or roll back configs.\n3. **Break-Glass (`DESTRUCTIVE`)** — Force-leave Swarm, flush firewall ipsets, or prune data. Always marked with a warning.\n\n---\n\n## Quick Symptom Router\n\n| Symptom on Your Server | Start Here |\n| --- | --- |\n| Server shows offline in Monitor or Local Relay disconnected | [Local Relay & Server Agent](./runbooks/monitor-core-and-relay.md) |\n| Container stuck, OOM killed, or need shell inside container | [Docker, Swarm & Auto Deploy](./runbooks/docker-and-swarm.md#docker-containers) |\n| Docker Swarm service stuck, failover hung, or stop Swarm | [Docker, Swarm & Auto Deploy](./runbooks/docker-and-swarm.md#docker-swarm) |\n| Auto Deploy hung mid-build or broke Nginx | [Docker, Swarm & Auto Deploy](./runbooks/docker-and-swarm.md#auto-deploy) |\n| Locked out of SSH or HTTP after enabling Firewall Blocklist | [Firewall, Fail2ban & Virus Scanner](./runbooks/security-firewall-fail2ban-virus.md#firewall--ip-blocklist-lockout-recovery) |\n| IP banned by Fail2ban | [Firewall, Fail2ban & Virus Scanner](./runbooks/security-firewall-fail2ban-virus.md#fail2ban) |\n| Locked out after enabling SSH Honeypot or changing SSH port | [Firewall, Fail2ban & Virus Scanner](./runbooks/security-firewall-fail2ban-virus.md#4-ssh-honeypot-cowrie--ssh-port-recovery) |\n| ClamAV / Maldet scan pegging CPU at 100% or quarantined a file | [Firewall, Fail2ban & Virus Scanner](./runbooks/security-firewall-fail2ban-virus.md#virus-scanner-clamav--maldet--wazuh) |\n| Hermes, OpenClaw, Nanobot, ZeroClaw, or OpenBot hung/crashing | [AI Agents & Cloudflare MCP](./runbooks/ai-agents-and-cloudflare-mcp.md) |\n| Agent failed to start right after 1-Click Attach Cloudflare MCP | [AI Agents & Cloudflare MCP](./runbooks/ai-agents-and-cloudflare-mcp.md#rolling-back-cloudflare-mcp-config-changes) |\n| File locked (`Operation not permitted` / `chattr +i`) or permission error | [Backups, Databases, Services & Tmux](./runbooks/backups-databases-and-tmux.md#6-file-manager-immutable-locks-chattr-i--permissions) |\n| Mongo Sync, Rclone, Database, or Server Backup job stuck or filling disk | [Backups, Databases, Services & Tmux](./runbooks/backups-databases-and-tmux.md) |\n| Background `tmux` job hung or need to list all Monitor apps | [Full App-to-Server Sitemap](./sitemap.md) |\n\n---\n\n## Using This Manual With AI Troubleshooting\n\nWhen pasting context into the **Troubleshooter**, include:\n\n1. **What you clicked right before the issue** (e.g., `swarm.deploy`, `firewall.apply`, `cloudflare.attach-mcp`).\n2. **The output of the `Diagnose` commands** from the matching runbook.\n3. **Never paste secrets** — strip `.env` values, SSH private keys, API tokens, and database passwords before sharing (Privacy Shield also redacts them automatically).\n"
+    },
+    {
+      "id": "sitemap",
+      "path": "sitemap.md",
+      "category": "Start Here",
+      "icon": "map",
+      "title": "Monitor App-to-Server Command Sitemap",
+      "headings": [
+        {
+          "level": 2,
+          "text": "Non-Command UI Apps (No Host CLI Recovery Needed)",
+          "slug": "non-command-ui-apps-no-host-cli-recovery-needed"
+        }
+      ],
+      "commandBlocks": [],
+      "markdown": "# Monitor App-to-Server Command Sitemap\n\nComplete map of every Monitor WebOS app that executes commands on **your managed SSH servers**, what infrastructure it touches on your VPS, and which runbook recovers it.\n\n| WebOS App (`id`) | Server Layer Managed | Containers / Units / Sessions | Key Paths on Your Server | Runbook |\n| --- | --- | --- | --- | --- |\n| **Local Relay / Server Monitor Agent** | Outbound tunnel & live metrics daemon | `server-monitor-agent.service`, `ssh-monitor-relay.service`, tmux `monitor-agent` / `monitor-relay` | `~/.monitor-agent.js`, `~/.monitor-agent.log`, `~/.config/systemd/user/`, `/etc/init.d/server-monitor-agent` | [Local Relay & Server Agent](./runbooks/monitor-core-and-relay.md) |\n| **Docker** (`docker`) | Containers, images, volumes, Compose, Swarm, Failover, Load Balancer | Docker daemon (`/var/run/docker.sock`), Swarm stacks/services, failover proxy containers | `/var/tmp/swarm_failover_imgs_*`, `/var/tmp/swarm_failover_proxy_*`, `/etc/nginx/conf.d`, `/etc/nginx/sites-enabled` | [Docker, Swarm & Auto Deploy](./runbooks/docker-and-swarm.md) |\n| **Auto Deploy** (`deploy`) | Git pull, build, container redeploy, Nginx vhost updates | `tmux` deploy sessions, Docker app containers, Nginx | `~/.git-credentials`, `/etc/nginx/conf.d/`, `/etc/nginx/sites-enabled/` | [Docker, Swarm & Auto Deploy](./runbooks/docker-and-swarm.md#auto-deploy) |\n| **AI Agents** (`ai-agents`) | Hermes, OpenClaw, Nanobot, ZeroClaw, OpenBot lifecycle & WebUI | Containers: `hermes-agent`, `openclaw-agent`, `nanobot-agent`, `zeroclaw-agent`, OpenBot; systemd: `hermes-gateway`, `openbot.service`, `zeroclaw` | `~/.hermes/`, `~/.openclaw/openclaw.json`, `/opt/hermes-agent`, `~/.cache/monitor-agbg/` | [AI Agents & Cloudflare MCP](./runbooks/ai-agents-and-cloudflare-mcp.md) |\n| **Cloudflare Agents** (`cloudflare-agents`) | Cloudflare Workers Edge Agents & 1-Click MCP Attach to server agents | Merges MCP config & restarts target server AI agent | `$AGENT_HOME/backups/*.bak`, `config.yaml`, `openclaw.json`, `config.json`, `config.toml`, `mcp.json` | [AI Agents & Cloudflare MCP](./runbooks/ai-agents-and-cloudflare-mcp.md#rolling-back-cloudflare-mcp-config-changes) |\n| **Firewall & IP Blocklist** (`firewall`) | `iptables` + `ipset` blocklist/allowlist & Docker `DOCKER-USER` hook | `monitor-blocklist-restore.service`, `monitor-docker-firewall-hook.service`; ipsets `monitor_all`, `monitor_blocklist`, `monitor_manual_blocks` | `/var/lib/monitor-firewall/monitor_blocklist.ipset`, `/var/lib/monitor-firewall/monitor_allowlist.ipset` | [Firewall, Fail2ban & Virus Scanner](./runbooks/security-firewall-fail2ban-virus.md) |\n| **Fail2ban** (`fail2ban`) | SSH & service intrusion bans | `fail2ban` systemd service | `/etc/fail2ban/jail.local`, `/etc/fail2ban/jail.d/`, `/var/log/fail2ban.log`, `/var/run/fail2ban/fail2ban.sock` | [Firewall, Fail2ban & Virus Scanner](./runbooks/security-firewall-fail2ban-virus.md#fail2ban) |\n| **Virus Scanner** (`virus-scan`) | ClamAV, Maldet, Wazuh scans & SSH hardening | `monitor-vclam-scan.service`, `monitor-vmaldet-scan.service`, `clamav-freshclam`, `wazuh-agent`, `wazuh-manager`; tmux `monitor-vclam`, `monitor-vmaldet` | `/var/monitor-quarantine`, `~/.monitor-trash`, `/var/tmp/.monitor-clamav-scan.txt`, `/etc/ssh/sshd_config.bak-monitor-*`, `/var/ossec` | [Firewall, Fail2ban & Virus Scanner](./runbooks/security-firewall-fail2ban-virus.md#virus-scanner-clamav--maldet--wazuh) |\n| **Mongo Sync** (`mongo-sync`) | Scheduled `mongodump`/`mongorestore`, Atlas migration, Google Drive sync | `cron` jobs, Docker Mongo containers, `tmux` | `~/.mongosync-scripts/mongosync-*`, `~/.local/bin/mongosh`, `~/.local/bin/mongoexport` | [Backups, Databases, Services & Tmux](./runbooks/backups-databases-and-tmux.md#mongo-sync) |\n| **Rclone Backup** (`rclone`) | Cloud storage sync/copy/mount jobs | `tmux` rclone sessions, `cron` jobs | `~/.config/rclone/rclone.conf`, `/etc/rclone/rclone.conf` | [Backups, Databases, Services & Tmux](./runbooks/backups-databases-and-tmux.md#rclone-backup) |\n| **Server Backup & Clone** (`server-backup`) | Full host archives, DB dumps (Postgres/MySQL/Mongo), R2 upload, server mirror | Docker DB containers, `nginx`, `caddy`, `redis-server`, `fail2ban`, `pm2` | `/var/tmp/rd_*`, `/var/lib/postgresql`, `/var/lib/mysql`, `/etc/systemd/system/` | [Backups, Databases, Services & Tmux](./runbooks/backups-databases-and-tmux.md#server-backup--clone-mirror) |\n| **Server Monitor** (`server-monitor`) | Host metrics, processes, systemd services, access logs, Target Purge | `docker`, `nginx`, `mongod`, `mysql`, `mariadb`, `postgresql`, `redis-server`, `sshd` | `/var/log/auth.log`, `/var/log/secure`, `/var/log/syslog`, `/etc/nginx/nginx.conf` | [Backups, Databases, Services & Tmux](./runbooks/backups-databases-and-tmux.md#server-monitor--system-services) |\n| **SSH Honeypot** (`server-monitor` → Honeypot) | Cowrie SSH decoy container & custom SSH port mover | `monitor-ssh-honeypot` (`cowrie/cowrie`), `sshd`, `ssh.socket` | `/etc/ssh/sshd_config.d/99-monitor-port.conf`, `/etc/ssh/sshd_config.monitor.bak` | [Firewall, Fail2ban & Virus Scanner](./runbooks/security-firewall-fail2ban-virus.md#4-ssh-honeypot-cowrie--ssh-port-recovery) |\n| **File Manager** (`files`) | SFTP file operations, `chmod` permissions, `chattr +i` immutable locks, container files | `sshd` (SFTP subsystem), `docker exec` | Target paths modified via `chmod` / `chattr +i` | [Backups, Databases, Services & Tmux](./runbooks/backups-databases-and-tmux.md#6-file-manager-immutable-locks-chattr-i--permissions) |\n| **Database Browser** (`database-browser`) | MongoDB, PostgreSQL, MySQL/MariaDB, Redis queries & exports (direct or via SSH/Relay) | `mongod`, `postgresql`, `mysql`, `mariadb`, `redis-server`, Docker DB containers | Ports `27017`, `5432`, `3306`, `6379` | [Backups, Databases, Services & Tmux](./runbooks/backups-databases-and-tmux.md#7-database-browser--service-connectivity) |\n| **Tmux & SSH** (`tmux`, `ssh`, `terminal`) | Persistent terminal sessions & remote shell access | `tmux` server & named sessions, `sshd` | `/etc/ssh/sshd_config`, `/etc/ssh/sshd_config.d/` | [Backups, Databases, Services & Tmux](./runbooks/backups-databases-and-tmux.md#tmux--ssh-recovery) |\n\n---\n\n## Non-Command UI Apps (No Host CLI Recovery Needed)\n\nThese apps store data in Monitor's database or browser storage and do not run host daemons on your server: **Activity**, **Keys**, **Notepad**, **Settings**, **Wiki**, **File Preview**, and **Agent WebUI Browser**. Your managed servers keep running independently even if the Monitor web UI is temporarily unreachable.\n"
+    },
+    {
+      "id": "monitor-core-and-relay",
+      "path": "runbooks/monitor-core-and-relay.md",
+      "category": "Runbooks",
+      "icon": "server",
+      "title": "Runbook: Local Relay & Server Agent",
+      "headings": [
+        {
+          "level": 2,
+          "text": "1. Local Relay & Server Monitor Agent",
+          "slug": "1-local-relay-server-monitor-agent"
+        },
+        {
+          "level": 3,
+          "text": "Diagnose (`READ-ONLY`)",
+          "slug": "diagnose-read-only"
+        },
+        {
+          "level": 3,
+          "text": "Recover (`STATE-CHANGING`)",
+          "slug": "recover-state-changing"
+        },
+        {
+          "level": 3,
+          "text": "Verify (`READ-ONLY`)",
+          "slug": "verify-read-only"
+        },
+        {
+          "level": 2,
+          "text": "2. Cleanly Stop or Remove the Agent (`STATE-CHANGING`)",
+          "slug": "2-cleanly-stop-or-remove-the-agent-state-changing"
+        }
+      ],
+      "commandBlocks": [
+        {
+          "heading": "Diagnose (`READ-ONLY`)",
+          "risk": "read-only",
+          "code": "# Check user systemd units on your server\nsystemctl --user status server-monitor-agent.service --no-pager 2>/dev/null || true\nsystemctl --user status ssh-monitor-relay.service --no-pager 2>/dev/null || true\n\n# Check tmux fallback sessions\ntmux ls 2>/dev/null | grep -E 'monitor-agent|monitor-relay' || true\n\n# Check agent log file\ntail -n 100 ~/.monitor-agent.log 2>/dev/null || true\n\n# Check your server's RAM, disk space, and recent OOM kills\nfree -h && df -h\ndmesg -T 2>/dev/null | grep -i -E 'oom|killed process' | tail -n 10 || true"
+        },
+        {
+          "heading": "Recover (`STATE-CHANGING`)",
+          "risk": "state-changing",
+          "code": "# Restart via user systemd (if installed as a systemd unit)\nsystemctl --user restart server-monitor-agent.service 2>/dev/null || true\nsystemctl --user restart ssh-monitor-relay.service 2>/dev/null || true\n\n# Or kill a hung tmux agent session so it can be cleanly re-launched\ntmux kill-session -t monitor-agent 2>/dev/null || true\ntmux kill-session -t monitor-relay 2>/dev/null || true"
+        },
+        {
+          "heading": "Verify (`READ-ONLY`)",
+          "risk": "read-only",
+          "code": "ps aux | grep -E 'monitor-agent|local-relay' | grep -v grep\ntail -n 30 ~/.monitor-agent.log 2>/dev/null || true"
+        },
+        {
+          "heading": "2. Cleanly Stop or Remove the Agent (`STATE-CHANGING`)",
+          "risk": "state-changing",
+          "code": "systemctl --user disable --now server-monitor-agent.service 2>/dev/null || true\nsystemctl --user disable --now ssh-monitor-relay.service 2>/dev/null || true\ntmux kill-session -t monitor-agent 2>/dev/null || true\ntmux kill-session -t monitor-relay 2>/dev/null || true"
+        }
+      ],
+      "markdown": "# Runbook: Local Relay & Server Agent\n\nUse this guide when one of your managed servers shows **Offline** in Monitor, metrics stop updating, or your Local Relay tunnel disconnects while your VPS is still running.\n\n---\n\n## 1. Local Relay & Server Monitor Agent\n\nOn your managed server, Monitor runs a lightweight agent as either a user systemd service (`server-monitor-agent.service` / `ssh-monitor-relay.service`), a SysV/OpenRC init script (`/etc/init.d/server-monitor-agent`), or a `tmux` session (`monitor-agent` / `monitor-relay`).\n\n### Diagnose (`READ-ONLY`)\n\n```bash\n# Check user systemd units on your server\nsystemctl --user status server-monitor-agent.service --no-pager 2>/dev/null || true\nsystemctl --user status ssh-monitor-relay.service --no-pager 2>/dev/null || true\n\n# Check tmux fallback sessions\ntmux ls 2>/dev/null | grep -E 'monitor-agent|monitor-relay' || true\n\n# Check agent log file\ntail -n 100 ~/.monitor-agent.log 2>/dev/null || true\n\n# Check your server's RAM, disk space, and recent OOM kills\nfree -h && df -h\ndmesg -T 2>/dev/null | grep -i -E 'oom|killed process' | tail -n 10 || true\n```\n\n### Recover (`STATE-CHANGING`)\n\n```bash\n# Restart via user systemd (if installed as a systemd unit)\nsystemctl --user restart server-monitor-agent.service 2>/dev/null || true\nsystemctl --user restart ssh-monitor-relay.service 2>/dev/null || true\n\n# Or kill a hung tmux agent session so it can be cleanly re-launched\ntmux kill-session -t monitor-agent 2>/dev/null || true\ntmux kill-session -t monitor-relay 2>/dev/null || true\n```\n\n### Verify (`READ-ONLY`)\n\n```bash\nps aux | grep -E 'monitor-agent|local-relay' | grep -v grep\ntail -n 30 ~/.monitor-agent.log 2>/dev/null || true\n```\n\n---\n\n## 2. Cleanly Stop or Remove the Agent (`STATE-CHANGING`)\n\nIf you want to stop the Monitor agent on your server completely:\n\n```bash\nsystemctl --user disable --now server-monitor-agent.service 2>/dev/null || true\nsystemctl --user disable --now ssh-monitor-relay.service 2>/dev/null || true\ntmux kill-session -t monitor-agent 2>/dev/null || true\ntmux kill-session -t monitor-relay 2>/dev/null || true\n```\n"
+    },
+    {
+      "id": "docker-and-swarm",
+      "path": "runbooks/docker-and-swarm.md",
+      "category": "Runbooks",
+      "icon": "box",
+      "title": "Runbook: Docker, Swarm & Auto Deploy",
+      "headings": [
+        {
+          "level": 2,
+          "text": "1. Docker Containers",
+          "slug": "1-docker-containers"
+        },
+        {
+          "level": 3,
+          "text": "Diagnose (`READ-ONLY`)",
+          "slug": "diagnose-read-only"
+        },
+        {
+          "level": 3,
+          "text": "Common Container Actions (`STATE-CHANGING`)",
+          "slug": "common-container-actions-state-changing"
+        },
+        {
+          "level": 3,
+          "text": "Update / Redeploy a Compose Stack (`STATE-CHANGING`)",
+          "slug": "update-redeploy-a-compose-stack-state-changing"
+        },
+        {
+          "level": 3,
+          "text": "Free Disk Space Safely (`DESTRUCTIVE` — removes unused images/cache)",
+          "slug": "free-disk-space-safely-destructive-removes-unused-imagescache"
+        },
+        {
+          "level": 2,
+          "text": "2. Docker Swarm",
+          "slug": "2-docker-swarm"
+        },
+        {
+          "level": 3,
+          "text": "Diagnose (`READ-ONLY`)",
+          "slug": "diagnose-read-only"
+        },
+        {
+          "level": 3,
+          "text": "Recover (`STATE-CHANGING`)",
+          "slug": "recover-state-changing"
+        },
+        {
+          "level": 3,
+          "text": "Stop / Leave Swarm (`DESTRUCTIVE` — stops all Swarm services on this node)",
+          "slug": "stop-leave-swarm-destructive-stops-all-swarm-services-on-this-node"
+        },
+        {
+          "level": 2,
+          "text": "3. Auto Deploy",
+          "slug": "3-auto-deploy"
+        },
+        {
+          "level": 3,
+          "text": "Diagnose (`READ-ONLY`)",
+          "slug": "diagnose-read-only"
+        },
+        {
+          "level": 3,
+          "text": "Recover (`STATE-CHANGING`)",
+          "slug": "recover-state-changing"
+        }
+      ],
+      "commandBlocks": [
+        {
+          "heading": "Diagnose (`READ-ONLY`)",
+          "risk": "read-only",
+          "code": "# List all containers (running + exited) with status and ports\ndocker ps -a\n\n# Inspect CPU, RAM, and I/O of running containers\ndocker stats --no-stream\n\n# Inspect recent logs of a specific container\ndocker logs --tail 150 <CONTAINER_NAME>\n\n# Check why a container exited (exit code & OOMKilled flag)\ndocker inspect <CONTAINER_NAME> --format 'Status={{.State.Status}} ExitCode={{.State.ExitCode}} OOMKilled={{.State.OOMKilled}} Error={{.State.Error}}'\n\n# Check Docker disk usage\ndocker system df"
+        },
+        {
+          "heading": "Common Container Actions (`STATE-CHANGING`)",
+          "risk": "state-changing",
+          "code": "# Go inside a running container (try bash, fall back to sh)\ndocker exec -it <CONTAINER_NAME> bash || docker exec -it <CONTAINER_NAME> sh\n\n# Stop / start / restart a container\ndocker stop <CONTAINER_NAME>\ndocker start <CONTAINER_NAME>\ndocker restart <CONTAINER_NAME>\n\n# Force-kill a completely frozen container\ndocker kill <CONTAINER_NAME>\n\n# Restart the Docker daemon itself (affects all containers on host)\nsudo systemctl restart docker"
+        },
+        {
+          "heading": "Update / Redeploy a Compose Stack (`STATE-CHANGING`)",
+          "risk": "state-changing",
+          "code": "cd /path/to/compose-project\ndocker compose pull\ndocker compose up -d --remove-orphans\n\n# Or rebuild from local Dockerfile\ndocker compose up -d --build"
+        },
+        {
+          "heading": "Free Disk Space Safely (`DESTRUCTIVE` — removes unused images/cache)",
+          "risk": "destructive",
+          "code": "# WARNING: Removes stopped containers, unused networks, and dangling images\ndocker system prune -f\ndocker builder prune -f"
+        },
+        {
+          "heading": "Diagnose (`READ-ONLY`)",
+          "risk": "read-only",
+          "code": "# Check Swarm node status (Ready / Down / Drain)\ndocker node ls\n\n# List Swarm stacks and services\ndocker stack ls\ndocker service ls\n\n# See why a service task failed or is stuck restarting\ndocker service ps --no-trunc <SERVICE_NAME>\ndocker service logs --tail 100 <SERVICE_NAME>\n\n# Check for leftover Monitor Swarm failover temp artifacts\nls -la /var/tmp/swarm_failover_imgs_* /var/tmp/swarm_failover_proxy_* 2>/dev/null || true"
+        },
+        {
+          "heading": "Recover (`STATE-CHANGING`)",
+          "risk": "state-changing",
+          "code": "# Roll back a broken service update to its previous spec\ndocker service rollback <SERVICE_NAME>\n\n# Force a clean rolling restart of a service\ndocker service update --force <SERVICE_NAME>\n\n# Scale a runaway service down to 0 replicas\ndocker service scale <SERVICE_NAME>=0\n\n# Drain a troubled worker node (moves tasks to healthy nodes)\ndocker node update --availability drain <NODE_NAME>\n\n# Bring a drained node back online\ndocker node update --availability active <NODE_NAME>\n\n# Remove a broken stack without tearing down Swarm\ndocker stack rm <STACK_NAME>"
+        },
+        {
+          "heading": "Stop / Leave Swarm (`DESTRUCTIVE` — stops all Swarm services on this node)",
+          "risk": "destructive",
+          "code": "# WARNING: Removes this node from Swarm. On a single manager node, this destroys the Swarm cluster state.\ndocker swarm leave --force\n\n# Clean up leftover failover temp files if a failover aborted mid-transfer\nrm -rf /var/tmp/swarm_failover_imgs_* /var/tmp/swarm_failover_proxy_*"
+        },
+        {
+          "heading": "Diagnose (`READ-ONLY`)",
+          "risk": "read-only",
+          "code": "# Check for active or hung deploy tmux sessions\ntmux ls 2>/dev/null || echo \"No tmux sessions\"\n\n# Inspect live output of a deploy tmux session without attaching\ntmux capture-pane -p -S -100 -t <DEPLOY_SESSION_NAME>\n\n# Validate Nginx config after a deploy\nsudo nginx -t"
+        },
+        {
+          "heading": "Recover (`STATE-CHANGING`)",
+          "risk": "state-changing",
+          "code": "# Kill a stuck deploy tmux session\ntmux kill-session -t <DEPLOY_SESSION_NAME>\n\n# Roll back the app repository to the previous commit and redeploy\ncd /path/to/app\ngit status\ngit log -n 5 --oneline\ngit reset --hard HEAD~1\ndocker compose up -d --build\n\n# Reload Nginx if config is valid\nsudo nginx -t && sudo systemctl reload nginx"
+        }
+      ],
+      "markdown": "# Runbook: Docker, Swarm & Auto Deploy\n\nUse this guide when containers are frozen, you need to shell inside a container, Docker Swarm services or failover proxies are stuck, or an Auto Deploy job hung mid-run.\n\n---\n\n## 1. Docker Containers\n\n### Diagnose (`READ-ONLY`)\n\n```bash\n# List all containers (running + exited) with status and ports\ndocker ps -a\n\n# Inspect CPU, RAM, and I/O of running containers\ndocker stats --no-stream\n\n# Inspect recent logs of a specific container\ndocker logs --tail 150 <CONTAINER_NAME>\n\n# Check why a container exited (exit code & OOMKilled flag)\ndocker inspect <CONTAINER_NAME> --format 'Status={{.State.Status}} ExitCode={{.State.ExitCode}} OOMKilled={{.State.OOMKilled}} Error={{.State.Error}}'\n\n# Check Docker disk usage\ndocker system df\n```\n\n### Common Container Actions (`STATE-CHANGING`)\n\n```bash\n# Go inside a running container (try bash, fall back to sh)\ndocker exec -it <CONTAINER_NAME> bash || docker exec -it <CONTAINER_NAME> sh\n\n# Stop / start / restart a container\ndocker stop <CONTAINER_NAME>\ndocker start <CONTAINER_NAME>\ndocker restart <CONTAINER_NAME>\n\n# Force-kill a completely frozen container\ndocker kill <CONTAINER_NAME>\n\n# Restart the Docker daemon itself (affects all containers on host)\nsudo systemctl restart docker\n```\n\n### Update / Redeploy a Compose Stack (`STATE-CHANGING`)\n\n```bash\ncd /path/to/compose-project\ndocker compose pull\ndocker compose up -d --remove-orphans\n\n# Or rebuild from local Dockerfile\ndocker compose up -d --build\n```\n\n### Free Disk Space Safely (`DESTRUCTIVE` — removes unused images/cache)\n\n```bash\n# WARNING: Removes stopped containers, unused networks, and dangling images\ndocker system prune -f\ndocker builder prune -f\n```\n\n---\n\n## 2. Docker Swarm\n\n### Diagnose (`READ-ONLY`)\n\n```bash\n# Check Swarm node status (Ready / Down / Drain)\ndocker node ls\n\n# List Swarm stacks and services\ndocker stack ls\ndocker service ls\n\n# See why a service task failed or is stuck restarting\ndocker service ps --no-trunc <SERVICE_NAME>\ndocker service logs --tail 100 <SERVICE_NAME>\n\n# Check for leftover Monitor Swarm failover temp artifacts\nls -la /var/tmp/swarm_failover_imgs_* /var/tmp/swarm_failover_proxy_* 2>/dev/null || true\n```\n\n### Recover (`STATE-CHANGING`)\n\n```bash\n# Roll back a broken service update to its previous spec\ndocker service rollback <SERVICE_NAME>\n\n# Force a clean rolling restart of a service\ndocker service update --force <SERVICE_NAME>\n\n# Scale a runaway service down to 0 replicas\ndocker service scale <SERVICE_NAME>=0\n\n# Drain a troubled worker node (moves tasks to healthy nodes)\ndocker node update --availability drain <NODE_NAME>\n\n# Bring a drained node back online\ndocker node update --availability active <NODE_NAME>\n\n# Remove a broken stack without tearing down Swarm\ndocker stack rm <STACK_NAME>\n```\n\n### Stop / Leave Swarm (`DESTRUCTIVE` — stops all Swarm services on this node)\n\n```bash\n# WARNING: Removes this node from Swarm. On a single manager node, this destroys the Swarm cluster state.\ndocker swarm leave --force\n\n# Clean up leftover failover temp files if a failover aborted mid-transfer\nrm -rf /var/tmp/swarm_failover_imgs_* /var/tmp/swarm_failover_proxy_*\n```\n\n---\n\n## 3. Auto Deploy\n\nMonitor Auto Deploy runs builds inside named `tmux` sessions and may update Nginx configs in `/etc/nginx/conf.d/` or `/etc/nginx/sites-enabled/`.\n\n### Diagnose (`READ-ONLY`)\n\n```bash\n# Check for active or hung deploy tmux sessions\ntmux ls 2>/dev/null || echo \"No tmux sessions\"\n\n# Inspect live output of a deploy tmux session without attaching\ntmux capture-pane -p -S -100 -t <DEPLOY_SESSION_NAME>\n\n# Validate Nginx config after a deploy\nsudo nginx -t\n```\n\n### Recover (`STATE-CHANGING`)\n\n```bash\n# Kill a stuck deploy tmux session\ntmux kill-session -t <DEPLOY_SESSION_NAME>\n\n# Roll back the app repository to the previous commit and redeploy\ncd /path/to/app\ngit status\ngit log -n 5 --oneline\ngit reset --hard HEAD~1\ndocker compose up -d --build\n\n# Reload Nginx if config is valid\nsudo nginx -t && sudo systemctl reload nginx\n```\n"
+    },
+    {
+      "id": "security-firewall-fail2ban-virus",
+      "path": "runbooks/security-firewall-fail2ban-virus.md",
+      "category": "Runbooks",
+      "icon": "shield",
+      "title": "Runbook: Firewall, Fail2ban & Virus Scanner",
+      "headings": [
+        {
+          "level": 2,
+          "text": "1. Firewall & IP Blocklist Lockout Recovery",
+          "slug": "1-firewall-ip-blocklist-lockout-recovery"
+        },
+        {
+          "level": 3,
+          "text": "Diagnose (`READ-ONLY`)",
+          "slug": "diagnose-read-only"
+        },
+        {
+          "level": 3,
+          "text": "Recover (`STATE-CHANGING` — Unblock One IP)",
+          "slug": "recover-state-changing-unblock-one-ip"
+        },
+        {
+          "level": 3,
+          "text": "Full Firewall Blocklist Reset (`DESTRUCTIVE` — disables all Monitor blocklist rules)",
+          "slug": "full-firewall-blocklist-reset-destructive-disables-all-monitor-blocklist-rules"
+        },
+        {
+          "level": 2,
+          "text": "2. Fail2ban",
+          "slug": "2-fail2ban"
+        },
+        {
+          "level": 3,
+          "text": "Diagnose (`READ-ONLY`)",
+          "slug": "diagnose-read-only"
+        },
+        {
+          "level": 3,
+          "text": "Recover (`STATE-CHANGING`)",
+          "slug": "recover-state-changing"
+        },
+        {
+          "level": 2,
+          "text": "3. Virus Scanner (ClamAV / Maldet / Wazuh)",
+          "slug": "3-virus-scanner-clamav-maldet-wazuh"
+        },
+        {
+          "level": 3,
+          "text": "Diagnose (`READ-ONLY`)",
+          "slug": "diagnose-read-only"
+        },
+        {
+          "level": 3,
+          "text": "Recover (`STATE-CHANGING`)",
+          "slug": "recover-state-changing"
+        },
+        {
+          "level": 2,
+          "text": "4. SSH Honeypot (Cowrie) & SSH Port Recovery",
+          "slug": "4-ssh-honeypot-cowrie-ssh-port-recovery"
+        },
+        {
+          "level": 3,
+          "text": "Diagnose (`READ-ONLY`)",
+          "slug": "diagnose-read-only"
+        },
+        {
+          "level": 3,
+          "text": "Recover (`STATE-CHANGING`)",
+          "slug": "recover-state-changing"
+        }
+      ],
+      "commandBlocks": [
+        {
+          "heading": "Diagnose (`READ-ONLY`)",
+          "risk": "read-only",
+          "code": "# Check active iptables rules referencing Monitor ipsets\nsudo iptables -S INPUT | grep -E 'monitor_|DROP'\nsudo iptables -S FORWARD | grep -E 'monitor_|DROP'\nsudo iptables -S DOCKER-USER 2>/dev/null | grep -E 'monitor_|DROP' || true\n\n# Check loaded ipsets and sizes\nsudo ipset list -t\n\n# Check Monitor firewall systemd services\nsudo systemctl status monitor-blocklist-restore.service monitor-docker-firewall-hook.service --no-pager"
+        },
+        {
+          "heading": "Recover (`STATE-CHANGING` — Unblock One IP)",
+          "risk": "state-changing",
+          "code": "# Add your IP to Monitor's allowlist ipset if present\nsudo ipset add monitor_allowlist <YOUR_IP> 2>/dev/null || true\n\n# Or remove your IP from manual/blocklist sets\nsudo ipset del monitor_manual_blocks <YOUR_IP> 2>/dev/null || true\nsudo ipset del monitor_blocklist <YOUR_IP> 2>/dev/null || true\nsudo ipset del monitor_all <YOUR_IP> 2>/dev/null || true"
+        },
+        {
+          "heading": "Full Firewall Blocklist Reset (`DESTRUCTIVE` — disables all Monitor blocklist rules)",
+          "risk": "destructive",
+          "code": "# 1. Remove all iptables DROP rules referencing Monitor ipsets\nfor SET in monitor_all monitor_blocklist; do\n  while sudo iptables -C INPUT -m set --match-set \"$SET\" src -j DROP 2>/dev/null; do\n    sudo iptables -D INPUT -m set --match-set \"$SET\" src -j DROP\n  done\n  while sudo iptables -C FORWARD -m set --match-set \"$SET\" src -j DROP 2>/dev/null; do\n    sudo iptables -D FORWARD -m set --match-set \"$SET\" src -j DROP\n  done\n  if sudo iptables -L DOCKER-USER >/dev/null 2>&1; then\n    while sudo iptables -C DOCKER-USER -m set --match-set \"$SET\" src -j DROP 2>/dev/null; do\n      sudo iptables -D DOCKER-USER -m set --match-set \"$SET\" src -j DROP\n    done\n  fi\ndone\n\n# 2. Destroy Monitor ipsets\nsudo ipset destroy monitor_all 2>/dev/null || true\nsudo ipset destroy monitor_blocklist 2>/dev/null || true\nsudo ipset destroy monitor_manual_blocks 2>/dev/null || true\n\n# 3. Disable auto-restore services so rules do not return on reboot\nsudo systemctl disable --now monitor-blocklist-restore.service 2>/dev/null || true\nsudo systemctl disable --now monitor-docker-firewall-hook.service 2>/dev/null || true"
+        },
+        {
+          "heading": "Diagnose (`READ-ONLY`)",
+          "risk": "read-only",
+          "code": "sudo systemctl status fail2ban --no-pager\nsudo fail2ban-client status\nsudo fail2ban-client status sshd\ntail -n 50 /var/log/fail2ban.log"
+        },
+        {
+          "heading": "Recover (`STATE-CHANGING`)",
+          "risk": "state-changing",
+          "code": "# Unban your IP from sshd (or all jails)\nsudo fail2ban-client set sshd unbanip <YOUR_IP>\nsudo fail2ban-client unban <YOUR_IP>\n\n# Temporarily stop Fail2ban if misconfigured\nsudo systemctl stop fail2ban\n\n# Check jail configs before restarting\nls -la /etc/fail2ban/jail.local /etc/fail2ban/jail.d/\nsudo fail2ban-client -t && sudo systemctl start fail2ban"
+        },
+        {
+          "heading": "Diagnose (`READ-ONLY`)",
+          "risk": "read-only",
+          "code": "# Check active scan tmux sessions and systemd services\ntmux ls 2>/dev/null | grep -E 'monitor-vclam|monitor-vmaldet|monitor-upd' || true\nsudo systemctl status monitor-vclam-scan.service monitor-vmaldet-scan.service clamav-freshclam wazuh-agent --no-pager 2>/dev/null || true\n\n# Check scan output logs\ntail -n 50 /var/tmp/.monitor-clamav-scan.txt 2>/dev/null || true\ntail -n 50 /var/tmp/.monitor-maldet-scan.txt 2>/dev/null || true\n\n# List quarantined files\nsudo ls -la /var/monitor-quarantine 2>/dev/null || true"
+        },
+        {
+          "heading": "Recover (`STATE-CHANGING`)",
+          "risk": "state-changing",
+          "code": "# Stop a runaway ClamAV or Maldet scan immediately\ntmux kill-session -t monitor-vclam 2>/dev/null || true\ntmux kill-session -t monitor-vmaldet 2>/dev/null || true\nsudo systemctl stop monitor-vclam-scan.service monitor-vmaldet-scan.service 2>/dev/null || true\nsudo pkill -9 -x clamscan 2>/dev/null || true\n\n# Restore a falsely quarantined file\nsudo mv /var/monitor-quarantine/<FILENAME> /original/destination/path\n\n# Roll back SSH hardening if SSH config broke\nls -la /etc/ssh/sshd_config.bak-monitor-*\nsudo cp /etc/ssh/sshd_config.bak-monitor-<TIMESTAMP> /etc/ssh/sshd_config\nsudo sshd -t && sudo systemctl reload sshd || sudo systemctl reload ssh\n\n# Restart Wazuh agent if installed\nsudo /var/ossec/bin/wazuh-control status 2>/dev/null || true\nsudo systemctl restart wazuh-agent 2>/dev/null || true"
+        },
+        {
+          "heading": "Diagnose (`READ-ONLY`)",
+          "risk": "read-only",
+          "code": "# Check Cowrie honeypot container and listening ports\ndocker ps -a --filter name=monitor-ssh-honeypot 2>/dev/null || podman ps -a --filter name=monitor-ssh-honeypot 2>/dev/null || true\nsudo ss -tlnp | grep -E 'sshd|docker|podman|:22\\b'\n\n# Inspect Monitor's SSH port override file\ncat /etc/ssh/sshd_config.d/99-monitor-port.conf 2>/dev/null || true\nsudo sshd -T | grep -i '^port '"
+        },
+        {
+          "heading": "Recover (`STATE-CHANGING`)",
+          "risk": "state-changing",
+          "code": "# Stop and remove the Cowrie honeypot container (frees decoy port 22/2222)\ndocker rm -f monitor-ssh-honeypot 2>/dev/null || podman rm -f monitor-ssh-honeypot 2>/dev/null || true\n\n# Revert real SSH back to default port 22 if locked out after port move\nsudo rm -f /etc/ssh/sshd_config.d/99-monitor-port.conf\nif [ -f /etc/ssh/sshd_config.monitor.bak ]; then\n  sudo mv /etc/ssh/sshd_config.monitor.bak /etc/ssh/sshd_config\nfi\nsudo sshd -t && (sudo systemctl restart sshd 2>/dev/null || sudo systemctl restart ssh)"
+        }
+      ],
+      "markdown": "# Runbook: Firewall, Fail2ban & Virus Scanner\n\nUse this guide when you are locked out of a server after applying a blocklist, banned by Fail2ban, or when a ClamAV/Maldet scan is saturating CPU or quarantined an important file.\n\n---\n\n## 1. Firewall & IP Blocklist Lockout Recovery\n\nMonitor's Firewall app manages `ipset` sets (`monitor_all`, `monitor_blocklist`, `monitor_manual_blocks`), `iptables` rules on `INPUT`, `FORWARD`, and `DOCKER-USER`, plus two systemd units (`monitor-blocklist-restore.service` and `monitor-docker-firewall-hook.service`).\n\n> If SSH is blocked, open your VPS provider's **Web Console / VNC** and run the commands below.\n\n### Diagnose (`READ-ONLY`)\n\n```bash\n# Check active iptables rules referencing Monitor ipsets\nsudo iptables -S INPUT | grep -E 'monitor_|DROP'\nsudo iptables -S FORWARD | grep -E 'monitor_|DROP'\nsudo iptables -S DOCKER-USER 2>/dev/null | grep -E 'monitor_|DROP' || true\n\n# Check loaded ipsets and sizes\nsudo ipset list -t\n\n# Check Monitor firewall systemd services\nsudo systemctl status monitor-blocklist-restore.service monitor-docker-firewall-hook.service --no-pager\n```\n\n### Recover (`STATE-CHANGING` — Unblock One IP)\n\n```bash\n# Add your IP to Monitor's allowlist ipset if present\nsudo ipset add monitor_allowlist <YOUR_IP> 2>/dev/null || true\n\n# Or remove your IP from manual/blocklist sets\nsudo ipset del monitor_manual_blocks <YOUR_IP> 2>/dev/null || true\nsudo ipset del monitor_blocklist <YOUR_IP> 2>/dev/null || true\nsudo ipset del monitor_all <YOUR_IP> 2>/dev/null || true\n```\n\n### Full Firewall Blocklist Reset (`DESTRUCTIVE` — disables all Monitor blocklist rules)\n\nMatches Monitor's built-in `/api/firewall/recover` routine:\n\n```bash\n# 1. Remove all iptables DROP rules referencing Monitor ipsets\nfor SET in monitor_all monitor_blocklist; do\n  while sudo iptables -C INPUT -m set --match-set \"$SET\" src -j DROP 2>/dev/null; do\n    sudo iptables -D INPUT -m set --match-set \"$SET\" src -j DROP\n  done\n  while sudo iptables -C FORWARD -m set --match-set \"$SET\" src -j DROP 2>/dev/null; do\n    sudo iptables -D FORWARD -m set --match-set \"$SET\" src -j DROP\n  done\n  if sudo iptables -L DOCKER-USER >/dev/null 2>&1; then\n    while sudo iptables -C DOCKER-USER -m set --match-set \"$SET\" src -j DROP 2>/dev/null; do\n      sudo iptables -D DOCKER-USER -m set --match-set \"$SET\" src -j DROP\n    done\n  fi\ndone\n\n# 2. Destroy Monitor ipsets\nsudo ipset destroy monitor_all 2>/dev/null || true\nsudo ipset destroy monitor_blocklist 2>/dev/null || true\nsudo ipset destroy monitor_manual_blocks 2>/dev/null || true\n\n# 3. Disable auto-restore services so rules do not return on reboot\nsudo systemctl disable --now monitor-blocklist-restore.service 2>/dev/null || true\nsudo systemctl disable --now monitor-docker-firewall-hook.service 2>/dev/null || true\n```\n\n---\n\n## 2. Fail2ban\n\n### Diagnose (`READ-ONLY`)\n\n```bash\nsudo systemctl status fail2ban --no-pager\nsudo fail2ban-client status\nsudo fail2ban-client status sshd\ntail -n 50 /var/log/fail2ban.log\n```\n\n### Recover (`STATE-CHANGING`)\n\n```bash\n# Unban your IP from sshd (or all jails)\nsudo fail2ban-client set sshd unbanip <YOUR_IP>\nsudo fail2ban-client unban <YOUR_IP>\n\n# Temporarily stop Fail2ban if misconfigured\nsudo systemctl stop fail2ban\n\n# Check jail configs before restarting\nls -la /etc/fail2ban/jail.local /etc/fail2ban/jail.d/\nsudo fail2ban-client -t && sudo systemctl start fail2ban\n```\n\n---\n\n## 3. Virus Scanner (ClamAV / Maldet / Wazuh)\n\nMonitor runs scans via `tmux` (`monitor-vclam`, `monitor-vmaldet`) or systemd units (`monitor-vclam-scan.service`, `monitor-vmaldet-scan.service`), stores quarantined files in `/var/monitor-quarantine`, and backs up SSH configs to `/etc/ssh/sshd_config.bak-monitor-*`.\n\n### Diagnose (`READ-ONLY`)\n\n```bash\n# Check active scan tmux sessions and systemd services\ntmux ls 2>/dev/null | grep -E 'monitor-vclam|monitor-vmaldet|monitor-upd' || true\nsudo systemctl status monitor-vclam-scan.service monitor-vmaldet-scan.service clamav-freshclam wazuh-agent --no-pager 2>/dev/null || true\n\n# Check scan output logs\ntail -n 50 /var/tmp/.monitor-clamav-scan.txt 2>/dev/null || true\ntail -n 50 /var/tmp/.monitor-maldet-scan.txt 2>/dev/null || true\n\n# List quarantined files\nsudo ls -la /var/monitor-quarantine 2>/dev/null || true\n```\n\n### Recover (`STATE-CHANGING`)\n\n```bash\n# Stop a runaway ClamAV or Maldet scan immediately\ntmux kill-session -t monitor-vclam 2>/dev/null || true\ntmux kill-session -t monitor-vmaldet 2>/dev/null || true\nsudo systemctl stop monitor-vclam-scan.service monitor-vmaldet-scan.service 2>/dev/null || true\nsudo pkill -9 -x clamscan 2>/dev/null || true\n\n# Restore a falsely quarantined file\nsudo mv /var/monitor-quarantine/<FILENAME> /original/destination/path\n\n# Roll back SSH hardening if SSH config broke\nls -la /etc/ssh/sshd_config.bak-monitor-*\nsudo cp /etc/ssh/sshd_config.bak-monitor-<TIMESTAMP> /etc/ssh/sshd_config\nsudo sshd -t && sudo systemctl reload sshd || sudo systemctl reload ssh\n\n# Restart Wazuh agent if installed\nsudo /var/ossec/bin/wazuh-control status 2>/dev/null || true\nsudo systemctl restart wazuh-agent 2>/dev/null || true\n```\n\n---\n\n## 4. SSH Honeypot (Cowrie) & SSH Port Recovery\n\nMonitor's SSH Honeypot deploys a Cowrie container (`monitor-ssh-honeypot`) on a decoy port (often `22` or `2222`) and can move your real SSH daemon to a custom port via `/etc/ssh/sshd_config.d/99-monitor-port.conf` (backup at `/etc/ssh/sshd_config.monitor.bak`).\n\n### Diagnose (`READ-ONLY`)\n\n```bash\n# Check Cowrie honeypot container and listening ports\ndocker ps -a --filter name=monitor-ssh-honeypot 2>/dev/null || podman ps -a --filter name=monitor-ssh-honeypot 2>/dev/null || true\nsudo ss -tlnp | grep -E 'sshd|docker|podman|:22\\b'\n\n# Inspect Monitor's SSH port override file\ncat /etc/ssh/sshd_config.d/99-monitor-port.conf 2>/dev/null || true\nsudo sshd -T | grep -i '^port '\n```\n\n### Recover (`STATE-CHANGING`)\n\n```bash\n# Stop and remove the Cowrie honeypot container (frees decoy port 22/2222)\ndocker rm -f monitor-ssh-honeypot 2>/dev/null || podman rm -f monitor-ssh-honeypot 2>/dev/null || true\n\n# Revert real SSH back to default port 22 if locked out after port move\nsudo rm -f /etc/ssh/sshd_config.d/99-monitor-port.conf\nif [ -f /etc/ssh/sshd_config.monitor.bak ]; then\n  sudo mv /etc/ssh/sshd_config.monitor.bak /etc/ssh/sshd_config\nfi\nsudo sshd -t && (sudo systemctl restart sshd 2>/dev/null || sudo systemctl restart ssh)\n```\n"
+    },
+    {
+      "id": "ai-agents-and-cloudflare-mcp",
+      "path": "runbooks/ai-agents-and-cloudflare-mcp.md",
+      "category": "Runbooks",
+      "icon": "cpu",
+      "title": "Runbook: AI Agents & Cloudflare MCP",
+      "headings": [
+        {
+          "level": 2,
+          "text": "1. Agent Locations & Runtime Map",
+          "slug": "1-agent-locations-runtime-map"
+        },
+        {
+          "level": 2,
+          "text": "2. Diagnose (`READ-ONLY`)",
+          "slug": "2-diagnose-read-only"
+        },
+        {
+          "level": 2,
+          "text": "3. Recover (`STATE-CHANGING`)",
+          "slug": "3-recover-state-changing"
+        },
+        {
+          "level": 2,
+          "text": "4. Rolling Back Cloudflare MCP Config Changes",
+          "slug": "4-rolling-back-cloudflare-mcp-config-changes"
+        },
+        {
+          "level": 3,
+          "text": "Diagnose (`READ-ONLY`)",
+          "slug": "diagnose-read-only"
+        },
+        {
+          "level": 3,
+          "text": "Recover (`STATE-CHANGING`)",
+          "slug": "recover-state-changing"
+        },
+        {
+          "level": 2,
+          "text": "5. Jev Decision Gateway & Key Gateway Outage Note",
+          "slug": "5-jev-decision-gateway-key-gateway-outage-note"
+        }
+      ],
+      "commandBlocks": [
+        {
+          "heading": "2. Diagnose (`READ-ONLY`)",
+          "risk": "read-only",
+          "code": "# Check Docker-based agents\ndocker ps -a --filter \"name=hermes\" --filter \"name=openclaw\" --filter \"name=nanobot\" --filter \"name=zeroclaw\" --filter \"name=openbot\"\n\n# Check systemd-based agents (both system and user)\nsystemctl status hermes-gateway openbot.service zeroclaw --no-pager 2>/dev/null || true\nsystemctl --user status hermes-gateway zeroclaw --no-pager 2>/dev/null || true\n\n# Check tmux-based agents or background install jobs\ntmux ls 2>/dev/null || true\nls -la ~/.cache/monitor-agbg/ 2>/dev/null || true\n\n# Read recent logs for a Docker agent\ndocker logs --tail 150 hermes-agent\n# Or for a systemd agent\njournalctl -u hermes-gateway -n 100 --no-pager"
+        },
+        {
+          "heading": "3. Recover (`STATE-CHANGING`)",
+          "risk": "state-changing",
+          "code": "# Restart a Docker-based agent\ndocker restart hermes-agent     # or openclaw-agent / nanobot-agent / zeroclaw-agent\n\n# Shell inside an agent container to inspect config or env\ndocker exec -it hermes-agent bash || docker exec -it hermes-agent sh\n\n# Restart a systemd-based agent\nsudo systemctl restart hermes-gateway   # or openbot.service / zeroclaw\n# Or if running under user systemd:\nsystemctl --user restart hermes-gateway\n\n# Stop a runaway agent\ndocker stop <AGENT_CONTAINER>\n# Or:\nsudo systemctl stop <AGENT_SERVICE>"
+        },
+        {
+          "heading": "Diagnose (`READ-ONLY`)",
+          "risk": "read-only",
+          "code": "# List available backups (example: Hermes)\nls -lt ~/.hermes/backups/\n# Other agents:\n# ls -lt ~/.openclaw/backups/\n# ls -lt ~/.nanobot/backups/\n# ls -lt ~/.zeroclaw/backups/\n# ls -lt ~/.openbot/backups/"
+        },
+        {
+          "heading": "Recover (`STATE-CHANGING`)",
+          "risk": "state-changing",
+          "code": "# Example: Restore Hermes config from latest backup\nLATEST=$(ls -t ~/.hermes/backups/config.yaml.*.bak | head -n 1)\ncp -f \"$LATEST\" ~/.hermes/config.yaml && chmod 600 ~/.hermes/config.yaml\n\n# If Hermes also runs in Docker, sync the restored config into ~/.hermes-docker and container\n[ -d ~/.hermes-docker ] && cp -f ~/.hermes/config.yaml ~/.hermes-docker/config.yaml && chmod 600 ~/.hermes-docker/config.yaml\ndocker inspect hermes-agent >/dev/null 2>&1 && docker cp ~/.hermes/config.yaml hermes-agent:/root/.hermes/config.yaml && docker restart hermes-agent"
+        }
+      ],
+      "markdown": "# Runbook: AI Agents & Cloudflare MCP\n\nUse this guide to diagnose, restart, or roll back server AI Agents (**Hermes**, **OpenClaw**, **Nanobot**, **ZeroClaw**, **OpenBot**) and recover from bad MCP config merges made by **Cloudflare Agents → MCP Hub**.\n\n---\n\n## 1. Agent Locations & Runtime Map\n\n| Agent | Default Docker Container | Systemd Unit(s) | Primary Config File | Backup Directory |\n| --- | --- | --- | --- | --- |\n| **Hermes** | `hermes-agent` | `hermes-gateway` (user/system) | `~/.hermes/config.yaml` (and `~/.hermes-docker/config.yaml`) | `~/.hermes/backups/` |\n| **OpenClaw** | `openclaw-agent` | — | `~/.openclaw/openclaw.json` | `~/.openclaw/backups/` |\n| **Nanobot** | `nanobot-agent` | — | `~/.nanobot/config.json` | `~/.nanobot/backups/` |\n| **ZeroClaw** | `zeroclaw-agent` | `zeroclaw` | `~/.zeroclaw/config.toml` | `~/.zeroclaw/backups/` |\n| **OpenBot** | OpenBot container (`openbot*`) | `openbot.service` | `~/.openbot/mcp.json` (container: `/config/.openbot/mcp.json`) | `~/.openbot/backups/` |\n\n> Multi-instance deployments use suffixed home directories (e.g., `~/.hermes-<instance>/`) and matching suffixed container/unit names.\n\n---\n\n## 2. Diagnose (`READ-ONLY`)\n\n```bash\n# Check Docker-based agents\ndocker ps -a --filter \"name=hermes\" --filter \"name=openclaw\" --filter \"name=nanobot\" --filter \"name=zeroclaw\" --filter \"name=openbot\"\n\n# Check systemd-based agents (both system and user)\nsystemctl status hermes-gateway openbot.service zeroclaw --no-pager 2>/dev/null || true\nsystemctl --user status hermes-gateway zeroclaw --no-pager 2>/dev/null || true\n\n# Check tmux-based agents or background install jobs\ntmux ls 2>/dev/null || true\nls -la ~/.cache/monitor-agbg/ 2>/dev/null || true\n\n# Read recent logs for a Docker agent\ndocker logs --tail 150 hermes-agent\n# Or for a systemd agent\njournalctl -u hermes-gateway -n 100 --no-pager\n```\n\n---\n\n## 3. Recover (`STATE-CHANGING`)\n\n```bash\n# Restart a Docker-based agent\ndocker restart hermes-agent     # or openclaw-agent / nanobot-agent / zeroclaw-agent\n\n# Shell inside an agent container to inspect config or env\ndocker exec -it hermes-agent bash || docker exec -it hermes-agent sh\n\n# Restart a systemd-based agent\nsudo systemctl restart hermes-gateway   # or openbot.service / zeroclaw\n# Or if running under user systemd:\nsystemctl --user restart hermes-gateway\n\n# Stop a runaway agent\ndocker stop <AGENT_CONTAINER>\n# Or:\nsudo systemctl stop <AGENT_SERVICE>\n```\n\n---\n\n## 4. Rolling Back Cloudflare MCP Config Changes\n\nBefore **Cloudflare Agents → 1-Click Attach MCP** edits an agent's config, it saves a timestamped backup (`mode 600`) inside `<AGENT_HOME>/backups/<filename>.<timestamp>.bak`.\n\n### Diagnose (`READ-ONLY`)\n\n```bash\n# List available backups (example: Hermes)\nls -lt ~/.hermes/backups/\n# Other agents:\n# ls -lt ~/.openclaw/backups/\n# ls -lt ~/.nanobot/backups/\n# ls -lt ~/.zeroclaw/backups/\n# ls -lt ~/.openbot/backups/\n```\n\n### Recover (`STATE-CHANGING`)\n\n```bash\n# Example: Restore Hermes config from latest backup\nLATEST=$(ls -t ~/.hermes/backups/config.yaml.*.bak | head -n 1)\ncp -f \"$LATEST\" ~/.hermes/config.yaml && chmod 600 ~/.hermes/config.yaml\n\n# If Hermes also runs in Docker, sync the restored config into ~/.hermes-docker and container\n[ -d ~/.hermes-docker ] && cp -f ~/.hermes/config.yaml ~/.hermes-docker/config.yaml && chmod 600 ~/.hermes-docker/config.yaml\ndocker inspect hermes-agent >/dev/null 2>&1 && docker cp ~/.hermes/config.yaml hermes-agent:/root/.hermes/config.yaml && docker restart hermes-agent\n```\n\nFor **OpenClaw**, **Nanobot**, **ZeroClaw**, or **OpenBot**, copy the latest `.bak` file back over `openclaw.json`, `config.json`, `config.toml`, or `mcp.json` and restart that agent's container or systemd service.\n\n---\n\n## 5. Jev Decision Gateway & Key Gateway Outage Note\n\nIf an AI agent was configured with **Key Gateway** (routing LLM calls through Monitor's `/api/ai/gateway/` and **Jev Decision Gateway**), its LLM requests will pause if Monitor is temporarily unreachable. Wait for Monitor to reconnect, or temporarily switch the agent's API base URL in its config (`.env` / `config.yaml` / `openclaw.json`) directly to your upstream provider (`https://openrouter.ai/api/v1` or `https://api.openai.com/v1`) and restart the agent.\n"
+    },
+    {
+      "id": "backups-databases-and-tmux",
+      "path": "runbooks/backups-databases-and-tmux.md",
+      "category": "Runbooks",
+      "icon": "database",
+      "title": "Runbook: Backups, Databases, Services & Tmux",
+      "headings": [
+        {
+          "level": 2,
+          "text": "1. Mongo Sync",
+          "slug": "1-mongo-sync"
+        },
+        {
+          "level": 3,
+          "text": "Diagnose (`READ-ONLY`)",
+          "slug": "diagnose-read-only"
+        },
+        {
+          "level": 3,
+          "text": "Recover (`STATE-CHANGING`)",
+          "slug": "recover-state-changing"
+        },
+        {
+          "level": 2,
+          "text": "2. Rclone Backup",
+          "slug": "2-rclone-backup"
+        },
+        {
+          "level": 3,
+          "text": "Diagnose (`READ-ONLY`)",
+          "slug": "diagnose-read-only"
+        },
+        {
+          "level": 3,
+          "text": "Recover (`STATE-CHANGING`)",
+          "slug": "recover-state-changing"
+        },
+        {
+          "level": 2,
+          "text": "3. Server Backup & Clone / Mirror",
+          "slug": "3-server-backup-clone-mirror"
+        },
+        {
+          "level": 3,
+          "text": "Diagnose (`READ-ONLY`)",
+          "slug": "diagnose-read-only"
+        },
+        {
+          "level": 3,
+          "text": "Recover (`STATE-CHANGING`)",
+          "slug": "recover-state-changing"
+        },
+        {
+          "level": 2,
+          "text": "4. Server Monitor & System Services",
+          "slug": "4-server-monitor-system-services"
+        },
+        {
+          "level": 3,
+          "text": "Diagnose (`READ-ONLY`)",
+          "slug": "diagnose-read-only"
+        },
+        {
+          "level": 3,
+          "text": "Recover (`STATE-CHANGING`)",
+          "slug": "recover-state-changing"
+        },
+        {
+          "level": 2,
+          "text": "5. Tmux & SSH Recovery",
+          "slug": "5-tmux-ssh-recovery"
+        },
+        {
+          "level": 3,
+          "text": "Diagnose (`READ-ONLY`)",
+          "slug": "diagnose-read-only"
+        },
+        {
+          "level": 3,
+          "text": "Recover (`STATE-CHANGING`)",
+          "slug": "recover-state-changing"
+        },
+        {
+          "level": 2,
+          "text": "6. File Manager: Immutable Locks (`chattr +i`) & Permissions",
+          "slug": "6-file-manager-immutable-locks-chattr-i-permissions"
+        },
+        {
+          "level": 3,
+          "text": "Diagnose (`READ-ONLY`)",
+          "slug": "diagnose-read-only"
+        },
+        {
+          "level": 3,
+          "text": "Recover (`STATE-CHANGING`)",
+          "slug": "recover-state-changing"
+        },
+        {
+          "level": 2,
+          "text": "7. Database Browser & Service Connectivity",
+          "slug": "7-database-browser-service-connectivity"
+        },
+        {
+          "level": 3,
+          "text": "Diagnose (`READ-ONLY`)",
+          "slug": "diagnose-read-only"
+        },
+        {
+          "level": 3,
+          "text": "Recover (`STATE-CHANGING`)",
+          "slug": "recover-state-changing"
+        },
+        {
+          "level": 2,
+          "text": "8. Target Purge (Remove All Monitor Artifacts From Your Server)",
+          "slug": "8-target-purge-remove-all-monitor-artifacts-from-your-server"
+        },
+        {
+          "level": 3,
+          "text": "Diagnose (`READ-ONLY`)",
+          "slug": "diagnose-read-only"
+        },
+        {
+          "level": 3,
+          "text": "Tier 1: Remove Monitor Tooling Only (`STATE-CHANGING` — keeps AI agents & your data)",
+          "slug": "tier-1-remove-monitor-tooling-only-state-changing-keeps-ai-agents-your-data"
+        },
+        {
+          "level": 3,
+          "text": "Tier 2: Also Remove Installed AI Agents & Helper Binaries (`DESTRUCTIVE`)",
+          "slug": "tier-2-also-remove-installed-ai-agents-helper-binaries-destructive"
+        }
+      ],
+      "commandBlocks": [
+        {
+          "heading": "Diagnose (`READ-ONLY`)",
+          "risk": "read-only",
+          "code": "# Check running mongodump / mongorestore processes and tmux sessions\nps aux | grep -E 'mongodump|mongorestore|mongosync' | grep -v grep\ntmux ls 2>/dev/null || true\n\n# Inspect scheduled Mongo Sync cron entries and scripts\ncrontab -l 2>/dev/null | grep -i mongo || true\nls -la ~/.mongosync-scripts/ 2>/dev/null || true"
+        },
+        {
+          "heading": "Recover (`STATE-CHANGING`)",
+          "risk": "state-changing",
+          "code": "# Kill a stuck Mongo Sync tmux session\ntmux kill-session -t <MONGOSYNC_SESSION>\n\n# Temporarily comment out a failing cron job\ncrontab -e"
+        },
+        {
+          "heading": "Diagnose (`READ-ONLY`)",
+          "risk": "read-only",
+          "code": "# Check active rclone transfers and tmux sessions\nps aux | grep rclone | grep -v grep\ntmux ls 2>/dev/null | grep -i rclone || true\n\n# List configured remotes (safe — does not print tokens)\nrclone listremotes\n\n# Check scheduled rclone cron jobs\ncrontab -l 2>/dev/null | grep -i rclone || true"
+        },
+        {
+          "heading": "Recover (`STATE-CHANGING`)",
+          "risk": "state-changing",
+          "code": "# Stop a stuck rclone tmux job\ntmux kill-session -t <RCLONE_SESSION>\n\n# Or gracefully terminate rclone processes\npkill -TERM rclone"
+        },
+        {
+          "heading": "Diagnose (`READ-ONLY`)",
+          "risk": "read-only",
+          "code": "# Check disk usage and leftover staging directories\ndf -h\ndu -sh /var/tmp/rd_* 2>/dev/null || true\n\n# Check active tar / rsync / database dump processes\nps aux | grep -E 'tar |rsync|pg_dump|mysqldump|mongodump' | grep -v grep"
+        },
+        {
+          "heading": "Recover (`STATE-CHANGING`)",
+          "risk": "state-changing",
+          "code": "# Clean up abandoned backup/restore staging directories if disk is full\nrm -rf /var/tmp/rd_*\n\n# Restart core web/app services after a restore\nsudo nginx -t && sudo systemctl reload nginx 2>/dev/null || true\nsudo systemctl restart caddy 2>/dev/null || true\nsudo systemctl restart redis-server 2>/dev/null || true\npm2 status 2>/dev/null && pm2 restart all || true"
+        },
+        {
+          "heading": "Diagnose (`READ-ONLY`)",
+          "risk": "read-only",
+          "code": "# Check core system services\nfor SVC in docker nginx mongod postgresql mysql mariadb redis-server sshd; do\n  systemctl is-active \"$SVC\" >/dev/null 2>&1 && echo \"$SVC: active\" || echo \"$SVC: inactive/not-installed\"\ndone\n\n# Inspect recent logs for any failing service\nsudo journalctl -u <SERVICE_NAME> -n 100 --no-pager\n\n# Check top CPU / RAM consumers\nps aux --sort=-%mem | head -n 15\nps aux --sort=-%cpu | head -n 15"
+        },
+        {
+          "heading": "Recover (`STATE-CHANGING`)",
+          "risk": "state-changing",
+          "code": "sudo systemctl restart <SERVICE_NAME>\nsudo systemctl status <SERVICE_NAME> --no-pager"
+        },
+        {
+          "heading": "Diagnose (`READ-ONLY`)",
+          "risk": "read-only",
+          "code": "# List all tmux sessions on the server\ntmux ls 2>/dev/null || echo \"No active tmux sessions\"\n\n# Read the last 100 lines of any tmux session without attaching\ntmux capture-pane -p -S -100 -t <SESSION_NAME>\n\n# Validate SSH daemon configuration before reloading\nsudo sshd -t"
+        },
+        {
+          "heading": "Recover (`STATE-CHANGING`)",
+          "risk": "state-changing",
+          "code": "# Attach to a live session (detach cleanly with Ctrl+b then d)\ntmux attach -t <SESSION_NAME>\n\n# Kill a single hung tmux session\ntmux kill-session -t <SESSION_NAME>\n\n# Reload SSH daemon safely (does not drop your current SSH session)\nsudo sshd -t && (sudo systemctl reload sshd 2>/dev/null || sudo systemctl reload ssh)"
+        },
+        {
+          "heading": "Diagnose (`READ-ONLY`)",
+          "risk": "read-only",
+          "code": "# Check file permissions, owner, and immutable (+i) flag\nstat -c '%a %A %U:%G %n' /path/to/file_or_dir\nlsattr -d /path/to/file_or_dir 2>/dev/null || true\n\n# Find any immutable (+i) files inside a directory\nlsattr -a /path/to/dir 2>/dev/null | grep 'i' || true"
+        },
+        {
+          "heading": "Recover (`STATE-CHANGING`)",
+          "risk": "state-changing",
+          "code": "# Remove immutable (+i) lock on a single file\nsudo chattr -i -- /path/to/file\n\n# Recursively remove immutable (+i) lock on a folder (skips symlinks safely)\nsudo find /path/to/dir ! -type l -exec chattr -i -- {} +\n\n# Restore standard permissions (example: 755 for dirs, 644 for files)\nsudo chmod 755 /path/to/dir\nsudo chmod 644 /path/to/file"
+        },
+        {
+          "heading": "Diagnose (`READ-ONLY`)",
+          "risk": "read-only",
+          "code": "# Check listening database ports (Mongo 27017, Postgres 5432, MySQL 3306, Redis 6379)\nsudo ss -tlnp | grep -E '27017|5432|3306|6379' || true\n\n# Check database Docker containers if containerized\ndocker ps -a --format 'table {{.Names}}\\t{{.Status}}\\t{{.Ports}}' | grep -iE 'mongo|postgres|mysql|maria|redis' || true\n\n# Quick read-only health pings (run whichever applies)\nredis-cli ping 2>/dev/null || true\npg_isready 2>/dev/null || true\nmysqladmin ping 2>/dev/null || true"
+        },
+        {
+          "heading": "Recover (`STATE-CHANGING`)",
+          "risk": "state-changing",
+          "code": "# Restart a host database service (replace with mongod, postgresql, mysql, mariadb, or redis-server)\nsudo systemctl restart <DB_SERVICE>\n\n# Or restart a containerized database\ndocker restart <DB_CONTAINER_NAME>"
+        },
+        {
+          "heading": "Diagnose (`READ-ONLY`)",
+          "risk": "read-only",
+          "code": "# Inspect Monitor tooling, agent files, cron jobs, and tmux sessions\nls -la ~/.monitor-agent.js ~/.monitor-agent-launcher.sh ~/.monitor-agent.log ~/.config/server-monitor-agent ~/.rclone-scripts ~/.mongosync-scripts ~/.monitor-firewall-source-update.* 2>/dev/null || true\nls -la ~/.hermes ~/.nanobot ~/.zeroclaw ~/.openclaw 2>/dev/null || true\ntmux ls 2>/dev/null | grep -E 'monitor-agent|monitor-relay' || true\ncrontab -l 2>/dev/null | grep -E 'monitor-firewall-source-update|rclone-scripts/rclone-cron-|mongosync-scripts/mongosync-|\\.monitor-v' || true"
+        },
+        {
+          "heading": "Tier 1: Remove Monitor Tooling Only (`STATE-CHANGING` — keeps AI agents & your data)",
+          "risk": "state-changing",
+          "code": "# 1. Stop and disable user systemd units + tmux sessions\nfor u in server-monitor-agent.service ssh-monitor-relay.service; do\n  systemctl --user disable --now \"$u\" 2>/dev/null || true\ndone\ntmux kill-session -t monitor-agent 2>/dev/null || true\ntmux kill-session -t monitor-relay 2>/dev/null || true\npkill -f '[m]onitor-agent|[l]ocal-relay' 2>/dev/null || true\n\n# 2. Remove Monitor-owned scripts, logs, systemd units, and /tmp scratch\nrm -rf ~/.monitor-agent.js ~/.monitor-agent-launcher.sh ~/.monitor-agent.log \\\n  ~/.config/server-monitor-agent \\\n  ~/.config/systemd/user/server-monitor-agent.service \\\n  ~/.config/systemd/user/ssh-monitor-relay.service \\\n  ~/.config/systemd/user/default.target.wants/server-monitor-agent.service \\\n  ~/.config/systemd/user/multi-user.target.wants/server-monitor-agent.service \\\n  ~/.monitor-firewall-source-update.sh ~/.monitor-firewall-source-update.log ~/.monitor-firewall-source-update.lock \\\n  ~/.rclone-scripts ~/.mongosync-scripts \\\n  /tmp/monitor-* /tmp/.monitor-* /tmp/.agent* /tmp/rclone-cron-* /tmp/rclone-lock-*\n\n# 3. Remove only Monitor-created lines from crontab (preserves your own cron jobs)\ncrontab -l 2>/dev/null | grep -Ev '(\\.monitor-firewall-source-update|/\\.rclone-scripts/rclone-cron-|/\\.mongosync-scripts/mongosync-|\\.monitor-v)' | crontab - 2>/dev/null || true\n\nsystemctl --user daemon-reload 2>/dev/null || true"
+        },
+        {
+          "heading": "Tier 2: Also Remove Installed AI Agents & Helper Binaries (`DESTRUCTIVE`)",
+          "risk": "destructive",
+          "code": "systemctl --user disable --now zeroclaw.service 2>/dev/null || true\nrm -rf ~/.hermes ~/.nanobot ~/.zeroclaw ~/.openclaw \\\n  ~/.local/bin/hermes ~/.local/bin/nanobot ~/.local/bin/zeroclaw ~/.local/bin/openclaw \\\n  ~/.cargo/bin/zeroclaw \\\n  ~/.config/systemd/user/zeroclaw.service \\\n  ~/.config/systemd/user/default.target.wants/zeroclaw.service \\\n  ~/.local/bin/mongosh ~/.local/bin/mongoexport ~/.local/bin/rclone\nsystemctl --user daemon-reload 2>/dev/null || true"
+        }
+      ],
+      "markdown": "# Runbook: Backups, Databases, Services & Tmux\n\nUse this guide when scheduled **Mongo Sync**, **Rclone**, or **Server Backup** jobs hang or fill disk, when core host services (`nginx`, `postgresql`, `mysql`, `redis`, `mongod`) fail, or when you need to clean up hung `tmux` / SSH sessions.\n\n---\n\n## 1. Mongo Sync\n\nMonitor stores generated sync scripts in `~/.mongosync-scripts/mongosync-*` and schedules them via `crontab` (or runs manual jobs in `tmux`).\n\n### Diagnose (`READ-ONLY`)\n\n```bash\n# Check running mongodump / mongorestore processes and tmux sessions\nps aux | grep -E 'mongodump|mongorestore|mongosync' | grep -v grep\ntmux ls 2>/dev/null || true\n\n# Inspect scheduled Mongo Sync cron entries and scripts\ncrontab -l 2>/dev/null | grep -i mongo || true\nls -la ~/.mongosync-scripts/ 2>/dev/null || true\n```\n\n### Recover (`STATE-CHANGING`)\n\n```bash\n# Kill a stuck Mongo Sync tmux session\ntmux kill-session -t <MONGOSYNC_SESSION>\n\n# Temporarily comment out a failing cron job\ncrontab -e\n```\n\n---\n\n## 2. Rclone Backup\n\nMonitor uses `~/.config/rclone/rclone.conf` (or `/etc/rclone/rclone.conf`) and launches long-running transfers in `tmux` or `cron`.\n\n### Diagnose (`READ-ONLY`)\n\n```bash\n# Check active rclone transfers and tmux sessions\nps aux | grep rclone | grep -v grep\ntmux ls 2>/dev/null | grep -i rclone || true\n\n# List configured remotes (safe — does not print tokens)\nrclone listremotes\n\n# Check scheduled rclone cron jobs\ncrontab -l 2>/dev/null | grep -i rclone || true\n```\n\n### Recover (`STATE-CHANGING`)\n\n```bash\n# Stop a stuck rclone tmux job\ntmux kill-session -t <RCLONE_SESSION>\n\n# Or gracefully terminate rclone processes\npkill -TERM rclone\n```\n\n---\n\n## 3. Server Backup & Clone / Mirror\n\nServer Backup & Mirror creates temporary staging directories under `/var/tmp/rd_*` and interacts with Docker database containers (`mongodump`, `pg_dump`, `mysqldump`), Nginx/Caddy, Redis, Fail2ban, and PM2.\n\n### Diagnose (`READ-ONLY`)\n\n```bash\n# Check disk usage and leftover staging directories\ndf -h\ndu -sh /var/tmp/rd_* 2>/dev/null || true\n\n# Check active tar / rsync / database dump processes\nps aux | grep -E 'tar |rsync|pg_dump|mysqldump|mongodump' | grep -v grep\n```\n\n### Recover (`STATE-CHANGING`)\n\n```bash\n# Clean up abandoned backup/restore staging directories if disk is full\nrm -rf /var/tmp/rd_*\n\n# Restart core web/app services after a restore\nsudo nginx -t && sudo systemctl reload nginx 2>/dev/null || true\nsudo systemctl restart caddy 2>/dev/null || true\nsudo systemctl restart redis-server 2>/dev/null || true\npm2 status 2>/dev/null && pm2 restart all || true\n```\n\n---\n\n## 4. Server Monitor & System Services\n\n### Diagnose (`READ-ONLY`)\n\n```bash\n# Check core system services\nfor SVC in docker nginx mongod postgresql mysql mariadb redis-server sshd; do\n  systemctl is-active \"$SVC\" >/dev/null 2>&1 && echo \"$SVC: active\" || echo \"$SVC: inactive/not-installed\"\ndone\n\n# Inspect recent logs for any failing service\nsudo journalctl -u <SERVICE_NAME> -n 100 --no-pager\n\n# Check top CPU / RAM consumers\nps aux --sort=-%mem | head -n 15\nps aux --sort=-%cpu | head -n 15\n```\n\n### Recover (`STATE-CHANGING`)\n\n```bash\nsudo systemctl restart <SERVICE_NAME>\nsudo systemctl status <SERVICE_NAME> --no-pager\n```\n\n---\n\n## 5. Tmux & SSH Recovery\n\n### Diagnose (`READ-ONLY`)\n\n```bash\n# List all tmux sessions on the server\ntmux ls 2>/dev/null || echo \"No active tmux sessions\"\n\n# Read the last 100 lines of any tmux session without attaching\ntmux capture-pane -p -S -100 -t <SESSION_NAME>\n\n# Validate SSH daemon configuration before reloading\nsudo sshd -t\n```\n\n### Recover (`STATE-CHANGING`)\n\n```bash\n# Attach to a live session (detach cleanly with Ctrl+b then d)\ntmux attach -t <SESSION_NAME>\n\n# Kill a single hung tmux session\ntmux kill-session -t <SESSION_NAME>\n\n# Reload SSH daemon safely (does not drop your current SSH session)\nsudo sshd -t && (sudo systemctl reload sshd 2>/dev/null || sudo systemctl reload ssh)\n```\n\n---\n\n## 6. File Manager: Immutable Locks (`chattr +i`) & Permissions\n\nMonitor's File Manager can set Linux immutable attributes (`chattr +i`) and change permissions (`chmod`) on host files or inside Docker containers. If a locked file or wrong permission breaks a deploy or service (`Operation not permitted` / `Permission denied`), unlock it via SSH.\n\n### Diagnose (`READ-ONLY`)\n\n```bash\n# Check file permissions, owner, and immutable (+i) flag\nstat -c '%a %A %U:%G %n' /path/to/file_or_dir\nlsattr -d /path/to/file_or_dir 2>/dev/null || true\n\n# Find any immutable (+i) files inside a directory\nlsattr -a /path/to/dir 2>/dev/null | grep 'i' || true\n```\n\n### Recover (`STATE-CHANGING`)\n\n```bash\n# Remove immutable (+i) lock on a single file\nsudo chattr -i -- /path/to/file\n\n# Recursively remove immutable (+i) lock on a folder (skips symlinks safely)\nsudo find /path/to/dir ! -type l -exec chattr -i -- {} +\n\n# Restore standard permissions (example: 755 for dirs, 644 for files)\nsudo chmod 755 /path/to/dir\nsudo chmod 644 /path/to/file\n```\n\n---\n\n## 7. Database Browser & Service Connectivity\n\nWhen **Database Browser** cannot reach MongoDB, PostgreSQL, MySQL/MariaDB, or Redis (locally or via SSH tunnel / Docker), verify the database engine directly on the host.\n\n### Diagnose (`READ-ONLY`)\n\n```bash\n# Check listening database ports (Mongo 27017, Postgres 5432, MySQL 3306, Redis 6379)\nsudo ss -tlnp | grep -E '27017|5432|3306|6379' || true\n\n# Check database Docker containers if containerized\ndocker ps -a --format 'table {{.Names}}\\t{{.Status}}\\t{{.Ports}}' | grep -iE 'mongo|postgres|mysql|maria|redis' || true\n\n# Quick read-only health pings (run whichever applies)\nredis-cli ping 2>/dev/null || true\npg_isready 2>/dev/null || true\nmysqladmin ping 2>/dev/null || true\n```\n\n### Recover (`STATE-CHANGING`)\n\n```bash\n# Restart a host database service (replace with mongod, postgresql, mysql, mariadb, or redis-server)\nsudo systemctl restart <DB_SERVICE>\n\n# Or restart a containerized database\ndocker restart <DB_CONTAINER_NAME>\n```\n\n---\n\n## 8. Target Purge (Remove All Monitor Artifacts From Your Server)\n\nUse this to cleanly uninstall everything Monitor created on your managed server over SSH. It is split into two safe tiers matching Monitor's built-in **Target Purge** inventory — it **never** touches `~/.ssh`, `~/.config/rclone` (your cloud credentials), `/etc`, `/usr`, or `/var`.\n\n### Diagnose (`READ-ONLY`)\n\n```bash\n# Inspect Monitor tooling, agent files, cron jobs, and tmux sessions\nls -la ~/.monitor-agent.js ~/.monitor-agent-launcher.sh ~/.monitor-agent.log ~/.config/server-monitor-agent ~/.rclone-scripts ~/.mongosync-scripts ~/.monitor-firewall-source-update.* 2>/dev/null || true\nls -la ~/.hermes ~/.nanobot ~/.zeroclaw ~/.openclaw 2>/dev/null || true\ntmux ls 2>/dev/null | grep -E 'monitor-agent|monitor-relay' || true\ncrontab -l 2>/dev/null | grep -E 'monitor-firewall-source-update|rclone-scripts/rclone-cron-|mongosync-scripts/mongosync-|\\.monitor-v' || true\n```\n\n### Tier 1: Remove Monitor Tooling Only (`STATE-CHANGING` — keeps AI agents & your data)\n\nStops the agent/relay, removes Monitor scripts, temp files, and Monitor cron entries (leaves your AI agents, SSH keys, and Rclone cloud credentials untouched):\n\n```bash\n# 1. Stop and disable user systemd units + tmux sessions\nfor u in server-monitor-agent.service ssh-monitor-relay.service; do\n  systemctl --user disable --now \"$u\" 2>/dev/null || true\ndone\ntmux kill-session -t monitor-agent 2>/dev/null || true\ntmux kill-session -t monitor-relay 2>/dev/null || true\npkill -f '[m]onitor-agent|[l]ocal-relay' 2>/dev/null || true\n\n# 2. Remove Monitor-owned scripts, logs, systemd units, and /tmp scratch\nrm -rf ~/.monitor-agent.js ~/.monitor-agent-launcher.sh ~/.monitor-agent.log \\\n  ~/.config/server-monitor-agent \\\n  ~/.config/systemd/user/server-monitor-agent.service \\\n  ~/.config/systemd/user/ssh-monitor-relay.service \\\n  ~/.config/systemd/user/default.target.wants/server-monitor-agent.service \\\n  ~/.config/systemd/user/multi-user.target.wants/server-monitor-agent.service \\\n  ~/.monitor-firewall-source-update.sh ~/.monitor-firewall-source-update.log ~/.monitor-firewall-source-update.lock \\\n  ~/.rclone-scripts ~/.mongosync-scripts \\\n  /tmp/monitor-* /tmp/.monitor-* /tmp/.agent* /tmp/rclone-cron-* /tmp/rclone-lock-*\n\n# 3. Remove only Monitor-created lines from crontab (preserves your own cron jobs)\ncrontab -l 2>/dev/null | grep -Ev '(\\.monitor-firewall-source-update|/\\.rclone-scripts/rclone-cron-|/\\.mongosync-scripts/mongosync-|\\.monitor-v)' | crontab - 2>/dev/null || true\n\nsystemctl --user daemon-reload 2>/dev/null || true\n```\n\n### Tier 2: Also Remove Installed AI Agents & Helper Binaries (`DESTRUCTIVE`)\n\nOnly run this if you also want to delete AI agent workspaces/configs and CLI binaries installed by Monitor (cannot be undone):\n\n```bash\nsystemctl --user disable --now zeroclaw.service 2>/dev/null || true\nrm -rf ~/.hermes ~/.nanobot ~/.zeroclaw ~/.openclaw \\\n  ~/.local/bin/hermes ~/.local/bin/nanobot ~/.local/bin/zeroclaw ~/.local/bin/openclaw \\\n  ~/.cargo/bin/zeroclaw \\\n  ~/.config/systemd/user/zeroclaw.service \\\n  ~/.config/systemd/user/default.target.wants/zeroclaw.service \\\n  ~/.local/bin/mongosh ~/.local/bin/mongoexport ~/.local/bin/rclone\nsystemctl --user daemon-reload 2>/dev/null || true\n```\n"
+    }
+  ]
+}
