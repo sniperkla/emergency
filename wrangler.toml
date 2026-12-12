@@ -1,8 +1,3 @@
-name = "monitor-emergency-portal"
-main = "worker.js"
+name = "monitor-emergency"
+pages_build_output_dir = "./public"
 compatibility_date = "2026-01-01"
-
-[assets]
-directory = "./public"
-binding = "ASSETS"
-run_worker_first = ["/api/*"]
